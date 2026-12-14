@@ -10,7 +10,7 @@ import { createSantaMeshes, MAX } from "./santas.js";
 import * as S from "./scenery.js";
 
 const THEMES = {
-  classic:     { top: "#020718", mid: "#0c2150", low: "#35578c", fog: "#1a2e55", hemi: "#8fb0ff", moon: "#b8ccff", a: "#35e89a", b: "#3fb6ff", bloom: 0.48, aurora: 0.42, orn: ["#e11d2e", "#ffc93c", "#e11d2e", "#f4f4f4"] },
+  classic:     { top: "#030816", mid: "#0a1b3d", low: "#243b66", fog: "#152544", hemi: "#adc2eb", moon: "#ffe6b8", a: "#38d9a9", b: "#3298db", bloom: 0.34, aurora: 0.38, orn: ["#e11d2e", "#ffc93c", "#e11d2e", "#f4f4f4"] },
   candlelight: { top: "#12050a", mid: "#3a1512", low: "#8a4526", fog: "#3d2019", hemi: "#ffc99a", moon: "#ffd2a0", a: "#ffb347", b: "#ff6f91", bloom: 0.55, aurora: 0.32, orn: ["#ffb000", "#ff5a1f", "#ffe599", "#c1121f"] },
   frost:       { top: "#01101b", mid: "#07334d", low: "#2a86a8", fog: "#14465e", hemi: "#a9ecff", moon: "#d5f6ff", a: "#43f5b0", b: "#38d9ff", bloom: 0.5, aurora: 1.15, orn: ["#67e8f9", "#ffffff", "#38bdf8", "#fde68a"] },
   crimson:     { top: "#14030b", mid: "#40091c", low: "#8c2a3c", fog: "#3f1422", hemi: "#ffb3c1", moon: "#ffd9c2", a: "#ff6b81", b: "#ffc14d", bloom: 0.5, aurora: 0.5, orn: ["#ef233c", "#ffd166", "#d90429", "#ffb703"] }
@@ -23,7 +23,7 @@ const TiltShift = {
   vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 v;
     void main(){
-      float k = max(smoothstep(.80,1.,v.y), smoothstep(.14,0.,v.y)) * 2.6;
+      float k = max(smoothstep(.80,1.,v.y), smoothstep(.14,0.,v.y)) * 0.85;
       vec4 c = texture2D(tDiffuse,v)*2.;
       for(int i=0;i<8;i++){ float a=float(i)*.785398; c+=texture2D(tDiffuse, v+vec2(cos(a),sin(a))*px*k); }
       c/=10.;
