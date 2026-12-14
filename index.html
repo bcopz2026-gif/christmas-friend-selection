@@ -33,17 +33,17 @@
 
         <div class="nav-links">
           <button class="nav-item active" type="button" id="homeNavBtn" onclick="document.getElementById('resetCamBtn').click()">
-            <span class="nav-ico">🏠</span>
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
             <span class="btn-label">Home</span>
           </button>
           <button class="nav-item" id="rosterBtn" title="View participants &amp; remaining Santas">
-            <span class="nav-ico">🎁</span>
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
             <span class="btn-label">Friend Selection</span>
             <span class="nav-count-pill"><span class="dot-live"></span><strong id="remainingCount">65</strong>/<strong id="totalCount">65</strong></span>
           </button>
           <div class="theme-picker-wrap">
             <button class="nav-item" id="themeBtn" title="Switch poster Christmas theme">
-              <span class="nav-ico">★</span>
+              <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
               <span class="btn-label">Themes</span>
             </button>
             <div class="theme-popover hidden" id="themePopover">
@@ -63,15 +63,17 @@
             </div>
           </div>
           <button class="nav-item" id="musicBtn" title="Toggle festive music box">
-            <span class="nav-ico" id="musicIcon">🔇</span>
+            <span class="nav-ico" id="musicIcon" aria-hidden="true">
+              <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </span>
             <span class="btn-label">Music</span>
           </button>
           <button class="nav-item" id="manageBtn" title="Add/remove members &amp; upload photos">
-            <span class="nav-ico">⚙</span>
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span class="btn-label" id="manageBtnLabel">Manage (65)</span>
           </button>
           <button class="nav-item nav-item-reset" id="resetStartBtn" title="Reset selection from the beginning">
-            <span class="nav-ico">↺</span>
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             <span class="btn-label">Reset</span>
           </button>
         </div>
@@ -79,7 +81,8 @@
 
       <div class="top-right-actions">
         <button class="nav-gold-btn" type="button" onclick="document.getElementById('resetCamBtn').click()" title="Reset camera view">
-          <span>📷</span> <span class="btn-label">Reset View</span>
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span class="btn-label">Reset View</span>
         </button>
       </div>
     </nav>
@@ -99,7 +102,7 @@
       <p class="hero-tagline" id="heroTagline">✦ Tap a Santa to discover our Christmas Friend! ✦</p>
 
       <button class="hero-cta-btn" id="randomPickBtn" title="Randomly select an unrevealed Santa">
-        <span class="cta-santa-ico" aria-hidden="true">🎅</span>
+        <svg class="cta-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         <span>Start Selection</span>
         <span class="cta-arrow" aria-hidden="true">→</span>
       </button>
@@ -108,7 +111,7 @@
     <!-- Top-Right Corner Note Card -->
     <aside class="top-right-note-wrap">
       <div class="corner-note-card">
-        <span class="note-snowflake" aria-hidden="true">❄️</span>
+        <svg class="note-snowflake-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
         <div class="corner-note" id="cornerNote">Let's make this Christmas more special together! ♡</div>
       </div>
     </aside>
@@ -116,9 +119,8 @@
     <!-- Bottom-Left Call To Action Pill -->
     <div class="bottom-cta-wrap" id="bottomCta">
       <div class="cta-pill">
-        <span class="cta-pill-ico" aria-hidden="true">🎅</span>
+        <svg class="cta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
         <span id="ctaText">Tap any Santa to reveal the person!</span>
-        <span class="cta-pill-star" aria-hidden="true">✨</span>
       </div>
     </div>
 
@@ -126,7 +128,10 @@
     <div class="camera-controls">
       <button class="cam-btn" id="zoomInBtn" title="Zoom in">+</button>
       <button class="cam-btn" id="zoomOutBtn" title="Zoom out">−</button>
-      <button class="cam-btn cam-reset" id="resetCamBtn" title="Reset camera view">📷 <span>Reset Camera</span></button>
+      <button class="cam-btn cam-reset" id="resetCamBtn" title="Reset camera view">
+        <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span>Reset Camera</span>
+      </button>
     </div>
   </main>
 
@@ -134,7 +139,8 @@
        REVEAL MODAL (Shows Person's Photo, Name & Christmas Wish)
        ======================================================================= -->
   <div class="modal-backdrop hidden" id="revealModal" role="dialog" aria-modal="true" aria-labelledby="revealName">
-    <div class="reveal-card">
+    <div class="reveal-card" id="revealCard">
+      <div class="card-sheen" aria-hidden="true"></div>
       <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
       <button class="modal-close" id="closeRevealBtn" aria-label="Close reveal">&times;</button>
 
@@ -143,10 +149,13 @@
         <span class="badge-santa" id="revealSantaNo">Santa #01</span>
       </div>
 
-      <div class="reveal-photo-wrap">
+      <div class="reveal-photo-wrap" id="revealPhotoWrap" title="Click portrait to celebrate">
         <div class="photo-halo"></div>
         <img id="revealPhoto" src="" alt="Revealed Christmas Friend" class="reveal-photo" />
-        <div class="reveal-hat-badge" aria-hidden="true">🎅</div>
+        <div class="photo-shimmer" aria-hidden="true"></div>
+        <div class="reveal-hat-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
       </div>
 
       <p class="reveal-eyebrow">Your Christmas Friend Is</p>
@@ -162,7 +171,7 @@
           Hide Back
         </button>
         <button class="btn-primary" id="continueBtn">
-          Continue Exploring ✨
+          Continue Exploring
         </button>
       </div>
     </div>

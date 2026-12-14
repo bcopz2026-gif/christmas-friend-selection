@@ -194,6 +194,9 @@
 
     setTimeout(() => {
       revealModal.classList.remove("hidden");
+      revealCard.classList.remove("is-entered");
+      void revealCard.offsetWidth;
+      revealCard.classList.add("is-entered");
       spawnModalConfetti();
       revealPending = false;
     }, santa.vanishing ? 1000 : 260);
@@ -202,7 +205,37 @@
 
   function closeRevealModal() {
     revealModal.classList.add("hidden");
+    revealCard.style.transform = "";
+    revealCard.classList.remove("is-entered");
     activeRevealSanta = null;
+  }
+
+  // Interactive 3D tilt, dynamic sheen & portrait celebrate animation
+  const revealCard = document.getElementById("revealCard");
+  const revealPhotoWrap = document.getElementById("revealPhotoWrap");
+  if (revealCard) {
+    revealCard.addEventListener("mousemove", (e) => {
+      const rect = revealCard.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const tiltY = (x - 0.5) * 7;
+      const tiltX = (0.5 - y) * 7;
+      revealCard.style.setProperty("--sheen-x", `${(x * 100).toFixed(1)}%`);
+      revealCard.style.setProperty("--sheen-y", `${(y * 100).toFixed(1)}%`);
+      revealCard.style.transform = `perspective(1000px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+    });
+    revealCard.addEventListener("mouseleave", () => {
+      revealCard.style.transform = "";
+    });
+  }
+  if (revealPhotoWrap) {
+    revealPhotoWrap.addEventListener("click", () => {
+      revealPhotoWrap.classList.remove("is-celebrating");
+      void revealPhotoWrap.offsetWidth;
+      revealPhotoWrap.classList.add("is-celebrating");
+      spawnModalConfetti();
+      window.FestiveAudio.playRevealChime();
+    });
   }
 
   document.getElementById("closeRevealBtn").addEventListener("click", closeRevealModal);
@@ -232,10 +265,9 @@
   document.getElementById("resetCamBtn").addEventListener("click", () => world.resetCamera());
 
   const musicBtn = document.getElementById("musicBtn");
-  const musicIcon = document.getElementById("musicIcon");
   musicBtn.addEventListener("click", () => {
     const playing = window.FestiveAudio.toggleMusic();
-    musicIcon.textContent = playing ? "🎵" : "🔇";
+    musicBtn.classList.toggle("is-playing", playing);
     showToast(playing ? "Festive music box playing" : "Music paused");
   });
 
