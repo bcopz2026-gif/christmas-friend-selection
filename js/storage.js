@@ -85,9 +85,12 @@ window.BcopzStorage = (function () {
     }
   }
 
+  const lastUpdated = { participants: null, event_state: null };
+  let isWriting = false;
+
   async function remoteGet(key) {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${TABLE}?key=eq.${encodeURIComponent(key)}&select=value`,
+      `${SUPABASE_URL}/rest/v1/${TABLE}?key=eq.${encodeURIComponent(key)}&select=value,updated_at`,
       {
         headers: {
           apikey: SUPABASE_KEY,
@@ -96,25 +99,36 @@ window.BcopzStorage = (function () {
     );
     if (!res.ok) throw new Error(`Supabase GET failed: ${res.status}`);
     const rows = await res.json();
-    return rows.length > 0 ? rows[0].value : undefined;
+    if (rows.length > 0) {
+      lastUpdated[key] = rows[0].updated_at || null;
+      return rows[0].value;
+    }
+    return undefined;
   }
 
   async function remoteSet(key, value) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?on_conflict=key`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_KEY,
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=minimal",
-      },
-      body: JSON.stringify({
-        key,
-        value,
-        updated_at: new Date().toISOString(),
-      }),
-    });
-    if (!res.ok) throw new Error(`Supabase SET failed: ${res.status}`);
-    return true;
+    isWriting = true;
+    const now = new Date().toISOString();
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?on_conflict=key`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates,return=minimal",
+        },
+        body: JSON.stringify({
+          key,
+          value,
+          updated_at: now,
+        }),
+      });
+      if (!res.ok) throw new Error(`Supabase SET failed: ${res.status}`);
+      lastUpdated[key] = now;
+      return true;
+    } finally {
+      isWriting = false;
+    }
   }
 
   async function remoteRemove(key) {
@@ -166,5 +180,29 @@ window.BcopzStorage = (function () {
     }
   }
 
-  return { get, set, remove };
+  function startSync(onRemoteUpdate, intervalMs = 5000) {
+    return setInterval(async () => {
+      if (isWriting || document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=key,updated_at`, {
+          headers: { apikey: SUPABASE_KEY },
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        for (const row of rows) {
+          if (row.updated_at && row.updated_at !== lastUpdated[row.key]) {
+            const val = await remoteGet(row.key);
+            if (val !== undefined) {
+              await localSet(row.key, val);
+              onRemoteUpdate(row.key, val);
+            }
+          }
+        }
+      } catch {
+        // Ignore transient network errors during background sync
+      }
+    }, intervalMs);
+  }
+
+  return { get, set, remove, startSync };
 })();

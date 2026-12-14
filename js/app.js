@@ -801,4 +801,36 @@
       themePopover.classList.add("hidden");
     }
   });
+
+  // Live cross-device sync from Supabase
+  if (typeof window.BcopzStorage.startSync === "function") {
+    window.BcopzStorage.startSync((key, val) => {
+      if (key === "participants" && Array.isArray(val) && val.length > 0) {
+        participants = val;
+        const validIds = new Set(participants.map((p) => p.id));
+        shuffleOrder = shuffleOrder.filter((id) => validIds.has(id));
+        participants.forEach((p) => {
+          if (!shuffleOrder.includes(p.id)) shuffleOrder.push(p.id);
+        });
+        world.setParticipants(participants, shuffleOrder);
+        updateCounters();
+        if (!manageModal.classList.contains("hidden")) renderManageList();
+        if (!rosterModal.classList.contains("hidden")) renderRoster();
+      } else if (key === "event_state" && val && typeof val === "object") {
+        if (Array.isArray(val.revealedIds)) {
+          revealedIds = new Set(val.revealedIds);
+          world.setRevealedIds(revealedIds);
+        }
+        if (Array.isArray(val.shuffleOrder)) {
+          shuffleOrder = val.shuffleOrder;
+          world.setParticipants(participants, shuffleOrder);
+        }
+        if (val.themeId && val.themeId !== activeTheme) {
+          applyTheme(val.themeId);
+        }
+        updateCounters();
+        if (!rosterModal.classList.contains("hidden")) renderRoster();
+      }
+    }, 5000);
+  }
 })();
