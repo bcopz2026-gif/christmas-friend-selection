@@ -1,0 +1,772 @@
+/**
+ * Main Application Controller
+ * Connects the 65-Santa Virtual World, Reveal Modal, Audio, Storage, and Bulk Manager.
+ */
+(async function () {
+  const cfg = window.BCOPZ_CONFIG || {};
+  const defaultList = (window.BCOPZ_PARTICIPANTS || []).map((p) => ({ ...p }));
+
+  // Load persisted custom participants & state from IndexedDB
+  const savedParticipants = await window.BcopzStorage.get("participants");
+  const savedState = (await window.BcopzStorage.get("event_state")) || {};
+
+  let participants = Array.isArray(savedParticipants) && savedParticipants.length > 0
+    ? savedParticipants
+    : defaultList;
+
+  let revealedIds = new Set(Array.isArray(savedState.revealedIds) ? savedState.revealedIds : []);
+  let shuffleOrder = Array.isArray(savedState.shuffleOrder) && savedState.shuffleOrder.length === participants.length
+    ? savedState.shuffleOrder
+    : participants.map((p) => p.id);
+
+  // Selected Santas disappear from the courtyard by default so only remaining ones stay visible
+  let hideRevealed = savedState.hideRevealed !== undefined ? Boolean(savedState.hideRevealed) : true;
+  let showNameTags = savedState.showNameTags !== undefined ? Boolean(savedState.showNameTags) : true;
+  let activeTheme = savedState.themeId || "classic";
+  let activeRevealSanta = null;
+
+  try { await Promise.race([document.fonts.load("700 40px Playfair"), new Promise((r) => setTimeout(r, 1500))]); } catch {}
+
+  // Apply config text to UI
+  document.getElementById("deptPill").innerHTML =
+    `${cfg.department || "DEPARTMENT OF COMMERCE"} • ${cfg.course || "B.COM BANKING AND INSURANCE"} • <span class="bcopz-badge">${cfg.batchName || "BCOPZ"}</span>`;
+  document.getElementById("cornerNote").textContent =
+    cfg.cornerNote || "Let's make this Christmas more special together ♡";
+  document.getElementById("heroTagline").textContent =
+    `✦ ${cfg.subtitle || "Tap a Santa to discover our Christmas Friend!"} ✦`;
+
+  // DOM Elements
+  const canvas = document.getElementById("worldCanvas");
+  const remainingCountEl = document.getElementById("remainingCount");
+  const totalCountEl = document.getElementById("totalCount");
+  const targetCountInput = document.getElementById("targetCountInput");
+  const revealModal = document.getElementById("revealModal");
+  const rosterModal = document.getElementById("rosterModal");
+  const manageModal = document.getElementById("manageModal");
+  const toastEl = document.getElementById("toast");
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 2800);
+  }
+
+  function getPhotoUrl(person) {
+    if (person.photo && person.photo.trim()) {
+      return person.photo.trim();
+    }
+    return window.AvatarGenerator.createSampleAvatar(person.id, person.name);
+  }
+
+  async function saveEventState() {
+    await window.BcopzStorage.set("event_state", {
+      revealedIds: Array.from(revealedIds),
+      shuffleOrder,
+      hideRevealed,
+      showNameTags,
+      themeId: activeTheme
+    });
+  }
+
+  async function saveParticipants() {
+    await window.BcopzStorage.set("participants", participants);
+  }
+
+  function updateCounters() {
+    const total = participants.length;
+    const validRevealed = Array.from(revealedIds).filter((id) => participants.some((p) => p.id === id));
+    const remaining = Math.max(0, total - validRevealed.length);
+
+    remainingCountEl.textContent = remaining;
+    totalCountEl.textContent = total;
+    document.getElementById("manageBtnLabel").textContent = `Manage (${total})`;
+    document.getElementById("manageCountHeading").textContent = total;
+    document.getElementById("manageTabCount").textContent = total;
+    document.getElementById("rosterTitle").textContent = `BCOPZ Christmas Roster (${total} Santas)`;
+    document.getElementById("resetTotalNum").textContent = total;
+    document.getElementById("resetTotalNum2").textContent = total;
+    document.getElementById("resetBtnTotal").textContent = total;
+    document.getElementById("resetProgressBtn").textContent = `Reset All Revealed (0/${total})`;
+    if (targetCountInput) targetCountInput.value = total;
+  }
+
+  // Initialize World Engine
+  let lastHoveredId = null;
+  const world = new window.ChristmasWorld.WorldEngine(canvas, {
+    onHoverSanta: (santa) => {
+      if (santa && santa.santaIndex !== lastHoveredId) {
+        lastHoveredId = santa.santaIndex;
+        window.FestiveAudio.playHoverTick();
+      } else if (!santa) {
+        lastHoveredId = null;
+      }
+    },
+    onSelectSanta: (santa) => {
+      openRevealForSanta(santa);
+    },
+    onPropInteract: (propId) => {
+      if (propId === "tree") {
+        window.FestiveAudio.playTreeSparkle();
+        showToast("✨ The Christmas Tree sparkles with festive magic!");
+      } else if (propId === "church") {
+        window.FestiveAudio.playChurchBells();
+        showToast("🔔 Church bells chime peace and joy!");
+      } else if (propId === "snowman") {
+        window.FestiveAudio.playSnowmanPop();
+        showToast("⛄ Happy Christmas from Snowy!");
+      } else if (propId === "moon" || propId === "sky") {
+        window.FestiveAudio.playShootingStar();
+        if (propId === "moon") showToast("🌠 Make a Christmas wish!");
+      } else if (propId === "bcopz") {
+        window.FestiveAudio.playTreeSparkle();
+        showToast("🎄 Merry Christmas BCOPZ • Spread Love & Share Happiness!");
+      }
+    }
+  });
+
+  function applyTheme(themeId) {
+    activeTheme = themeId;
+    document.body.dataset.theme = themeId;
+    world.setTheme(themeId);
+    document.querySelectorAll(".theme-option").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.theme === themeId);
+    });
+  }
+
+  world.setParticipants(participants, shuffleOrder);
+  world.setRevealedIds(revealedIds);
+  world.setOptions({ hideRevealed, showNameTags });
+  applyTheme(activeTheme);
+  world.start();
+  updateCounters();
+
+  // =========================================================
+  // REVEAL MODAL LOGIC
+  // =========================================================
+  function spawnModalConfetti() {
+    const layer = document.getElementById("confettiLayer");
+    layer.innerHTML = "";
+    const colors = ["#ffd166", "#ff6b6b", "#4ade80", "#ffffff", "#f4a261", "#93c5fd"];
+    for (let i = 0; i < 36; i++) {
+      const piece = document.createElement("span");
+      piece.className = "confetti-piece";
+      piece.style.left = `${Math.random() * 100}%`;
+      piece.style.top = `${-10 - Math.random() * 30}px`;
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDelay = `${Math.random() * 0.45}s`;
+      piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+      layer.appendChild(piece);
+    }
+  }
+
+  let revealPending = false;
+  function openRevealForSanta(santa) {
+    if (revealPending) return;
+    const person = participants.find((p) => p.id === santa.participantId);
+    if (!person) return;
+
+    activeRevealSanta = santa;
+    revealedIds.add(person.id);
+    world.setRevealedIds(revealedIds);
+    world.startSantaVanish(santa);
+    updateCounters();
+    saveEventState();
+
+    window.FestiveAudio.playRevealChime();
+
+    const img = document.getElementById("revealPhoto");
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = window.AvatarGenerator.createSampleAvatar(person.id, person.name);
+    };
+    img.src = getPhotoUrl(person);
+
+    document.getElementById("revealBatch").textContent =
+      `${cfg.batchName || "BCOPZ"} • ${cfg.course || "B.Com Banking & Insurance"}`;
+    document.getElementById("revealSantaNo").textContent =
+      `Santa #${String(santa.santaIndex).padStart(2, "0")} of ${participants.length}`;
+    document.getElementById("revealName").textContent = person.name;
+    document.getElementById("revealSubtitle").textContent =
+      person.subtitle || "B.Com Banking & Insurance • BCOPZ";
+    document.getElementById("revealMessage").textContent =
+      `"${person.message || cfg.posterQuote}"`;
+
+    setTimeout(() => {
+      revealModal.classList.remove("hidden");
+      spawnModalConfetti();
+      revealPending = false;
+    }, santa.vanishing ? 1000 : 260);
+    revealPending = true;
+  }
+
+  function closeRevealModal() {
+    revealModal.classList.add("hidden");
+    activeRevealSanta = null;
+  }
+
+  document.getElementById("closeRevealBtn").addEventListener("click", closeRevealModal);
+  document.getElementById("continueBtn").addEventListener("click", closeRevealModal);
+  document.getElementById("unrevealBtn").addEventListener("click", async () => {
+    if (!activeRevealSanta) return;
+    activeRevealSanta.vanishing = false;
+    activeRevealSanta.vanishTimer = 0;
+    revealedIds.delete(activeRevealSanta.participantId);
+    world.setRevealedIds(revealedIds);
+    world.restoreSanta(activeRevealSanta);
+    updateCounters();
+    await saveEventState();
+    showToast(`Santa #${activeRevealSanta.santaIndex} returned to the village.`);
+    closeRevealModal();
+  });
+
+  revealModal.addEventListener("click", (e) => {
+    if (e.target === revealModal) closeRevealModal();
+  });
+
+  // =========================================================
+  // TOP HUD & CAMERA CONTROLS
+  // =========================================================
+  document.getElementById("zoomInBtn").addEventListener("click", () => world.adjustZoom(0.28));
+  document.getElementById("zoomOutBtn").addEventListener("click", () => world.adjustZoom(-0.28));
+  document.getElementById("resetCamBtn").addEventListener("click", () => world.resetCamera());
+
+  const musicBtn = document.getElementById("musicBtn");
+  const musicIcon = document.getElementById("musicIcon");
+  musicBtn.addEventListener("click", () => {
+    const playing = window.FestiveAudio.toggleMusic();
+    musicIcon.textContent = playing ? "🎵" : "🔇";
+    showToast(playing ? "Festive music box playing" : "Music paused");
+  });
+
+  document.getElementById("randomPickBtn").addEventListener("click", () => {
+    const unrevealedSantas = world.santas.filter((s) => !revealedIds.has(s.participantId));
+    if (unrevealedSantas.length === 0) {
+      showToast("All Santas have been revealed! Click Reset to start again.");
+      return;
+    }
+    const chosen = unrevealedSantas[Math.floor(Math.random() * unrevealedSantas.length)];
+    world.highlightSanta(chosen.santaIndex);
+    setTimeout(() => openRevealForSanta(chosen), 420);
+  });
+
+  // Theme Switcher Popover
+  const themeBtn = document.getElementById("themeBtn");
+  const themePopover = document.getElementById("themePopover");
+  themeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    themePopover.classList.toggle("hidden");
+  });
+  document.querySelectorAll(".theme-option").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      applyTheme(btn.dataset.theme);
+      themePopover.classList.add("hidden");
+      await saveEventState();
+      showToast(`Theme switched to ${btn.textContent.trim()}`);
+    });
+  });
+  document.addEventListener("click", (e) => {
+    if (!themePopover.contains(e.target) && e.target !== themeBtn) {
+      themePopover.classList.add("hidden");
+    }
+  });
+
+  // =========================================================
+  // RESET FROM START MODAL
+  // =========================================================
+  const resetModal = document.getElementById("resetModal");
+  async function resetFromStart(alsoShuffle) {
+    revealedIds.clear();
+    world.highlightedSantaId = null;
+    world.santas.forEach((s) => {
+      s.vanishing = false;
+      s.vanishTimer = 0;
+    });
+    if (alsoShuffle) {
+      const arr = participants.map((p) => p.id);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      shuffleOrder = arr;
+      world.setParticipants(participants, shuffleOrder);
+    }
+    world.setRevealedIds(revealedIds);
+    world.resetCamera();
+    updateCounters();
+    await saveEventState();
+    resetModal.classList.add("hidden");
+    const total = participants.length;
+    showToast(alsoShuffle ? `Reset to 0/${total} & shuffled all Santas!` : `Started fresh from 0 / ${total}!`);
+  }
+
+  document.getElementById("resetStartBtn").addEventListener("click", () => {
+    resetModal.classList.remove("hidden");
+  });
+  document.getElementById("closeResetBtn").addEventListener("click", () => resetModal.classList.add("hidden"));
+  document.getElementById("cancelResetBtn").addEventListener("click", () => resetModal.classList.add("hidden"));
+  document.getElementById("confirmResetBtn").addEventListener("click", () => resetFromStart(false));
+  document.getElementById("confirmResetShuffleBtn").addEventListener("click", () => resetFromStart(true));
+  resetModal.addEventListener("click", (e) => {
+    if (e.target === resetModal) resetModal.classList.add("hidden");
+  });
+
+  // =========================================================
+  // ROSTER DRAWER
+  // =========================================================
+  const rosterGrid = document.getElementById("rosterGrid");
+  const rosterSearch = document.getElementById("rosterSearch");
+  const toggleHideRevealed = document.getElementById("toggleHideRevealed");
+  const toggleShowTags = document.getElementById("toggleShowTags");
+
+  toggleHideRevealed.checked = hideRevealed;
+  toggleShowTags.checked = showNameTags;
+
+  toggleHideRevealed.addEventListener("change", async () => {
+    hideRevealed = toggleHideRevealed.checked;
+    world.setOptions({ hideRevealed });
+    await saveEventState();
+  });
+
+  toggleShowTags.addEventListener("change", async () => {
+    showNameTags = toggleShowTags.checked;
+    world.setOptions({ showNameTags });
+    await saveEventState();
+  });
+
+  function renderRoster() {
+    const q = (rosterSearch.value || "").trim().toLowerCase();
+    rosterGrid.innerHTML = "";
+
+    world.santas.forEach((santa) => {
+      const p = participants.find((item) => item.id === santa.participantId);
+      if (!p) return;
+      const isRevealed = revealedIds.has(p.id);
+      const displayLabel = isRevealed ? p.name : `Mystery Santa #${santa.santaIndex}`;
+
+      if (q) {
+        const matchSanta = `santa #${santa.santaIndex}`.includes(q) || String(santa.santaIndex) === q;
+        const matchName = isRevealed && p.name.toLowerCase().includes(q);
+        if (!matchSanta && !matchName) return;
+      }
+
+      const card = document.createElement("div");
+      card.className = `roster-item ${isRevealed ? "is-revealed" : ""}`;
+
+      const img = document.createElement("img");
+      img.className = "roster-thumb";
+      img.alt = displayLabel;
+      if (isRevealed) {
+        img.src = getPhotoUrl(p);
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = window.AvatarGenerator.createSampleAvatar(p.id, p.name);
+        };
+      } else {
+        img.src =
+          "data:image/svg+xml;utf8," +
+          encodeURIComponent(
+            `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><rect width='60' height='60' fill='#182c52'/><text x='30' y='38' font-size='28' text-anchor='middle'>🎅</text></svg>`
+          );
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "roster-meta";
+      meta.innerHTML = `
+        <div class="roster-name"></div>
+        <div class="roster-status">${isRevealed ? `✓ Revealed • Santa #${santa.santaIndex}` : "Tap to locate & reveal"}</div>
+      `;
+
+      meta.querySelector(".roster-name").textContent = displayLabel;
+      card.appendChild(img);
+      card.appendChild(meta);
+      card.addEventListener("click", () => {
+        rosterModal.classList.add("hidden");
+        world.highlightSanta(santa.santaIndex);
+        setTimeout(() => openRevealForSanta(santa), 380);
+      });
+
+      rosterGrid.appendChild(card);
+    });
+  }
+
+  document.getElementById("rosterBtn").addEventListener("click", () => {
+    renderRoster();
+    rosterModal.classList.remove("hidden");
+  });
+  document.getElementById("closeRosterBtn").addEventListener("click", () => {
+    rosterModal.classList.add("hidden");
+  });
+  rosterSearch.addEventListener("input", renderRoster);
+  rosterModal.addEventListener("click", (e) => {
+    if (e.target === rosterModal) rosterModal.classList.add("hidden");
+  });
+
+  // =========================================================
+  // MANAGE 65 PARTICIPANTS & BULK UPLOAD MODAL
+  // =========================================================
+  const manageList = document.getElementById("manageList");
+  const manageSearch = document.getElementById("manageSearch");
+  const bulkNamesTextarea = document.getElementById("bulkNamesTextarea");
+  const bulkPhotoStatus = document.getElementById("bulkPhotoStatus");
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  function resizeImageFile(file, maxSize = 420) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvasTmp = document.createElement("canvas");
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w > h) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+          }
+          canvasTmp.width = w;
+          canvasTmp.height = h;
+          const ctxTmp = canvasTmp.getContext("2d");
+          ctxTmp.drawImage(img, 0, 0, w, h);
+          resolve(canvasTmp.toDataURL("image/jpeg", 0.86));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderManageList() {
+    const q = (manageSearch.value || "").trim().toLowerCase();
+    manageList.innerHTML = "";
+
+    participants.forEach((p, idx) => {
+      if (q && !p.name.toLowerCase().includes(q) && String(p.id) !== q) return;
+
+      const row = document.createElement("div");
+      row.className = "manage-row";
+
+      const slot = document.createElement("div");
+      slot.className = "manage-slot";
+      slot.textContent = `#${p.id}`;
+
+      const avatar = document.createElement("img");
+      avatar.className = "manage-avatar";
+      avatar.src = getPhotoUrl(p);
+      avatar.onerror = () => {
+        avatar.onerror = null;
+        avatar.src = window.AvatarGenerator.createSampleAvatar(p.id, p.name);
+      };
+
+      const nameIn = document.createElement("input");
+      nameIn.className = "text-input";
+      nameIn.value = p.name;
+      nameIn.placeholder = "Full Name";
+      nameIn.addEventListener("input", async () => {
+        participants[idx].name = nameIn.value;
+        world.setParticipants(participants, shuffleOrder);
+        await saveParticipants();
+      });
+
+      const subIn = document.createElement("input");
+      subIn.className = "text-input";
+      subIn.value = p.subtitle || "";
+      subIn.placeholder = "Class / Roll No";
+      subIn.addEventListener("input", async () => {
+        participants[idx].subtitle = subIn.value;
+        await saveParticipants();
+      });
+
+      const msgIn = document.createElement("input");
+      msgIn.className = "text-input";
+      msgIn.value = p.message || "";
+      msgIn.placeholder = "Christmas wish message";
+      msgIn.addEventListener("input", async () => {
+        participants[idx].message = msgIn.value;
+        await saveParticipants();
+      });
+
+      const rowActions = document.createElement("div");
+      rowActions.className = "row-actions-group";
+
+      const uploadLabel = document.createElement("label");
+      uploadLabel.className = "upload-mini-btn";
+      uploadLabel.textContent = p.photo ? "Change Photo" : "Upload Photo";
+      const fileIn = document.createElement("input");
+      fileIn.type = "file";
+      fileIn.accept = "image/*";
+      fileIn.hidden = true;
+      fileIn.addEventListener("change", async () => {
+        const file = fileIn.files && fileIn.files[0];
+        if (!file) return;
+        const dataUrl = await resizeImageFile(file);
+        participants[idx].photo = dataUrl;
+        avatar.src = dataUrl;
+        uploadLabel.textContent = "Change Photo";
+        world.setParticipants(participants, shuffleOrder);
+        await saveParticipants();
+        showToast(`Photo updated for ${participants[idx].name}`);
+      });
+      uploadLabel.appendChild(fileIn);
+
+      const removeBtn = document.createElement("button");
+      removeBtn.className = "remove-mini-btn";
+      removeBtn.title = "Remove this member";
+      removeBtn.textContent = "×";
+      removeBtn.addEventListener("click", async () => {
+        if (participants.length <= 1) {
+          showToast("At least 1 Santa must remain in the village.");
+          return;
+        }
+        const removed = participants.splice(idx, 1)[0];
+        shuffleOrder = shuffleOrder.filter((id) => id !== removed.id);
+        revealedIds.delete(removed.id);
+        world.setParticipants(participants, shuffleOrder);
+        world.setRevealedIds(revealedIds);
+        updateCounters();
+        renderManageList();
+        await saveParticipants();
+        await saveEventState();
+        showToast(`Removed ${removed.name} (Total: ${participants.length})`);
+      });
+
+      rowActions.appendChild(uploadLabel);
+      rowActions.appendChild(removeBtn);
+
+      row.appendChild(slot);
+      row.appendChild(avatar);
+      row.appendChild(nameIn);
+      row.appendChild(subIn);
+      row.appendChild(msgIn);
+      row.appendChild(rowActions);
+      manageList.appendChild(row);
+    });
+  }
+
+  function createSampleMember(nextId) {
+    return {
+      id: nextId,
+      name: `Christmas Friend #${nextId}`,
+      subtitle: "B.Com B&I • BCOPZ",
+      photo: "",
+      message: "May the spirit of Christmas fill your heart with joy, peace and hope!"
+    };
+  }
+
+  async function setMemberCount(newCount) {
+    const clamped = Math.max(1, Math.min(200, Math.round(newCount || 65)));
+    if (clamped > participants.length) {
+      let maxId = participants.reduce((m, p) => Math.max(m, Number(p.id) || 0), 0);
+      while (participants.length < clamped) {
+        maxId++;
+        const member = createSampleMember(maxId);
+        participants.push(member);
+        shuffleOrder.push(member.id);
+      }
+    } else if (clamped < participants.length) {
+      const removed = participants.splice(clamped);
+      const removedSet = new Set(removed.map((p) => p.id));
+      shuffleOrder = shuffleOrder.filter((id) => !removedSet.has(id));
+      removed.forEach((p) => revealedIds.delete(p.id));
+    }
+    world.setParticipants(participants, shuffleOrder);
+    world.setRevealedIds(revealedIds);
+    updateCounters();
+    renderManageList();
+    bulkNamesTextarea.value = participants.map((p) => p.name).join("\n");
+    await saveParticipants();
+    await saveEventState();
+    showToast(`Total Santas adjusted to ${participants.length}`);
+  }
+
+  document.getElementById("addMemberBtn").addEventListener("click", () => {
+    setMemberCount(participants.length + 1);
+  });
+
+  document.getElementById("applyCountBtn").addEventListener("click", () => {
+    const val = parseInt(targetCountInput.value, 10);
+    if (!Number.isFinite(val) || val < 1 || val > 200) {
+      showToast("Enter a member count between 1 and 200.");
+      return;
+    }
+    setMemberCount(val);
+  });
+
+  document.getElementById("manageBtn").addEventListener("click", () => {
+    renderManageList();
+    bulkNamesTextarea.value = participants.map((p) => p.name).join("\n");
+    manageModal.classList.remove("hidden");
+  });
+  document.getElementById("closeManageBtn").addEventListener("click", () => {
+    manageModal.classList.add("hidden");
+  });
+  manageSearch.addEventListener("input", renderManageList);
+  manageModal.addEventListener("click", (e) => {
+    if (e.target === manageModal) manageModal.classList.add("hidden");
+  });
+
+  // Bulk Photo Dropzone
+  const photoDropzone = document.getElementById("photoDropzone");
+  const bulkPhotoInput = document.getElementById("bulkPhotoInput");
+
+  async function handleBulkFiles(fileList) {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (!files.length) return;
+
+    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+    let nextSequentialIdx = 0;
+    let updatedCount = 0;
+
+    for (const file of files) {
+      if (updatedCount >= participants.length) break;
+      const base = file.name.replace(/\.[^/.]+$/, "");
+      const numMatch = base.match(/^(\d{1,2})[\s_.-]*(.*)$/);
+
+      let targetIdx = -1;
+      let parsedName = "";
+
+      if (numMatch) {
+        const n = parseInt(numMatch[1], 10);
+        if (n >= 1 && n <= participants.length) {
+          targetIdx = n - 1;
+        }
+        parsedName = numMatch[2].replace(/[_-]+/g, " ").trim();
+      } else {
+        parsedName = base.replace(/[_-]+/g, " ").trim();
+      }
+
+      if (targetIdx === -1) {
+        targetIdx = nextSequentialIdx++;
+      }
+      if (targetIdx >= participants.length) continue;
+
+      const dataUrl = await resizeImageFile(file);
+      participants[targetIdx].photo = dataUrl;
+      if (parsedName && parsedName.length >= 2) {
+        participants[targetIdx].name = parsedName;
+      }
+      updatedCount++;
+    }
+
+    world.setParticipants(participants, shuffleOrder);
+    await saveParticipants();
+    renderManageList();
+    bulkNamesTextarea.value = participants.map((p) => p.name).join("\n");
+
+    bulkPhotoStatus.textContent = `Successfully imported ${updatedCount} photo(s) into the 65-person roster!`;
+    bulkPhotoStatus.classList.remove("hidden");
+    showToast(`Imported ${updatedCount} photo(s)!`);
+  }
+
+  bulkPhotoInput.addEventListener("change", () => handleBulkFiles(bulkPhotoInput.files));
+  photoDropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    photoDropzone.classList.add("dragover");
+  });
+  photoDropzone.addEventListener("dragleave", () => photoDropzone.classList.remove("dragover"));
+  photoDropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    photoDropzone.classList.remove("dragover");
+    handleBulkFiles(e.dataTransfer.files);
+  });
+
+  // Bulk Paste 65 Names
+  document.getElementById("applyBulkNamesBtn").addEventListener("click", async () => {
+    const lines = bulkNamesTextarea.value
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\d+[\s.):-]+/, "").trim())
+      .filter(Boolean);
+
+    if (!lines.length) {
+      showToast("Paste at least one name first.");
+      return;
+    }
+
+    lines.slice(0, participants.length).forEach((name, idx) => {
+      participants[idx].name = name;
+    });
+
+    world.setParticipants(participants, shuffleOrder);
+    await saveParticipants();
+    renderManageList();
+    showToast(`Updated ${Math.min(lines.length, participants.length)} names!`);
+  });
+
+  // Shuffle Santas
+  document.getElementById("shuffleBtn").addEventListener("click", async () => {
+    const arr = participants.map((p) => p.id);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    shuffleOrder = arr;
+    world.setParticipants(participants, shuffleOrder);
+    await saveEventState();
+    showToast(`All ${participants.length} Santas shuffled randomly!`);
+  });
+
+  // Reset Revealed Progress
+  document.getElementById("resetProgressBtn").addEventListener("click", async () => {
+    revealedIds.clear();
+    world.setRevealedIds(revealedIds);
+    updateCounters();
+    await saveEventState();
+    showToast(`All ${participants.length} Santas reset to unrevealed!`);
+  });
+
+  // Export participants.js
+  document.getElementById("exportJsBtn").addEventListener("click", () => {
+    const content = `window.BCOPZ_CONFIG = ${JSON.stringify(cfg, null, 2)};\n\nwindow.BCOPZ_PARTICIPANTS = ${JSON.stringify(participants, null, 2)};\n`;
+    const blob = new Blob([content], { type: "application/javascript" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "participants.js";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Downloaded participants.js!");
+  });
+
+  // Restore Default Sample 65
+  document.getElementById("restoreDefaultBtn").addEventListener("click", async () => {
+    participants = defaultList.map((p) => ({ ...p }));
+    shuffleOrder = participants.map((p) => p.id);
+    revealedIds.clear();
+    await window.BcopzStorage.remove("participants");
+    await saveEventState();
+    world.setParticipants(participants, shuffleOrder);
+    world.setRevealedIds(revealedIds);
+    updateCounters();
+    renderManageList();
+    bulkNamesTextarea.value = participants.map((p) => p.name).join("\n");
+    showToast("Restored 65 sample participants!");
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeRevealModal();
+      rosterModal.classList.add("hidden");
+      manageModal.classList.add("hidden");
+      resetModal.classList.add("hidden");
+      themePopover.classList.add("hidden");
+    }
+  });
+})();

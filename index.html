@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Friend Selection • BCOPZ • B.Com Banking & Insurance</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Fullscreen Virtual Christmas Village World -->
+  <main class="world-stage">
+    <canvas id="worldCanvas" aria-label="Interactive 3D Christmas village with walking Santas"></canvas>
+    <svg width="0" height="0" style="position:absolute"><defs><radialGradient id="gr" cx=".35" cy=".3"><stop stop-color="#ff9a9a"/><stop offset=".4" stop-color="#c4101f"/><stop offset="1" stop-color="#4d0208"/></radialGradient><radialGradient id="gg" cx=".35" cy=".3"><stop stop-color="#fff6cf"/><stop offset=".45" stop-color="#e2a526"/><stop offset="1" stop-color="#6b4305"/></radialGradient></defs></svg>
+    <svg class="garland left" viewBox="0 0 220 130" aria-hidden="true"><path d="M47 5l3 21" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M18 2l3 23" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M160 37l-19 13" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M107 16l-11 9" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M43 4l19 14" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M39 7l-4 26" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M192 40l-17 25" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M134 26l-7 11" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M95 11l13 15" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M182 41l-3 30" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M39 9l16 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M90 12l-3 14" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M16 9l18 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M107 19l22 16" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M199 41l-18 19" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M127 24l-5 11" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M87 18l-2 26" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M40 8l-16 7" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M46 16l15 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M24 5l-4 20" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M9 13l-17 15" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M135 23l-21 16" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M64 8l19 19" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M136 20l-4 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M179 35l-14 14" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M120 17l-1 24" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M73 14l-12 17" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M199 47l-16 20" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M85 11l-15 7" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M11 4l16 27" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M121 23l9 24" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M64 6l-15 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M155 30l19 12" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M40 10l4 21" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M44 11l-7 26" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M166 34l-10 7" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M51 7l11 12" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M83 12l-13 16" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M178 36l14 9" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M81 18l19 28" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M8 8l-17 19" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M186 42l-12 16" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M131 30l19 16" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M106 22l21 14" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M185 40l-18 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M134 18l3 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M153 27l20 7" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M138 26l14 21" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M81 14l-9 6" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M184 33l17 14" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M79 20l2 13" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M11 5l-12 27" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M66 14l8 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M5 2l22 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M98 15l16 30" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M8 3l11 6" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M168 28l-17 23" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M76 19l-3 18" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M152 29l-16 8" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M183 44l1 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M83 19l6 8" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M176 33l18 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M84 20l13 11" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M175 32l-13 16" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M172 33l12 6" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M34 13l-3 9" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M22 14l16 21" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M15 5l4 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M46 6l18 6" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M11 7l12 20" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M61 13l6 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M88 11l-6 30" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M72 17l-1 10" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M17 4l21 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M57 10l-10 24" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M135 19l-18 18" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M187 36l-1 26" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M65 10l-21 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M105 24l-17 17" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M32 12l9 27" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M199 38l-15 11" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M96 21l-8 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M61 16l3 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M179 42l-8 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M46 9l12 26" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M199 50l3 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M194 41l-4 20" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M118 18l-11 23" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M139 28l1 18" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M125 18l10 8" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M195 46l0 25" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M182 44l-6 21" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M128 24l16 30" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M30 6l-18 15" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M190 36l3 24" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M124 27l12 14" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M105 14l-16 12" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M190 35l-15 14" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M176 40l-4 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M140 31l-13 26" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M191 46l-17 23" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M139 30l13 10" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M82 11l-3 21" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M14 4l-12 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M78 18l-3 18" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M34 3l5 6" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M175 30l-3 10" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M31 12l-22 13" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M111 20l12 11" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M199 49l21 28" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M67 8l11 24" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M21 11l0 15" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M166 33l16 29" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M164 29l-6 24" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M118 27l8 26" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M161 26l-7 16" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M132 29l-20 25" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M105 17l-17 11" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M9 10l12 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M50 7l21 8" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M156 26l22 15" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M102 19l-22 8" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M125 25l-21 29" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M2 13l-13 12" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M50 15l0 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M126 22l-20 11" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M99 12l10 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M112 17l-9 28" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M87 11l-9 6" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M177 34l-1 30" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M190 40l-2 30" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M42 8l10 8" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M81 17l-4 27" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M26 15l-2 8" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M124 27l-9 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M43 14l9 30" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M129 17l7 24" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M33 6l11 9" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M160 30l-4 24" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M132 29l-18 27" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M180 42l-21 30" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M135 22l-20 24" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M126 27l16 17" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M34 6l-19 7" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M137 19l21 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M184 43l9 9" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M160 31l8 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M99 16l1 19" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M81 8l-20 11" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M72 11l-7 17" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="52" r="13" fill="url(#gr)"/><circle cx="96" cy="50" r="9" fill="url(#gg)"/><circle cx="150" cy="70" r="11" fill="url(#gr)"/></svg>
+    <svg class="garland right" viewBox="0 0 220 130" aria-hidden="true"><path d="M47 5l3 21" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M18 2l3 23" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M160 37l-19 13" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M107 16l-11 9" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M43 4l19 14" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M39 7l-4 26" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M192 40l-17 25" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M134 26l-7 11" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M95 11l13 15" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M182 41l-3 30" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M39 9l16 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M90 12l-3 14" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M16 9l18 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M107 19l22 16" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M199 41l-18 19" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M127 24l-5 11" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M87 18l-2 26" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M40 8l-16 7" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M46 16l15 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M24 5l-4 20" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M9 13l-17 15" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M135 23l-21 16" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M64 8l19 19" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M136 20l-4 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M179 35l-14 14" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M120 17l-1 24" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M73 14l-12 17" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M199 47l-16 20" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M85 11l-15 7" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M11 4l16 27" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M121 23l9 24" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M64 6l-15 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M155 30l19 12" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M40 10l4 21" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M44 11l-7 26" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M166 34l-10 7" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M51 7l11 12" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M83 12l-13 16" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M178 36l14 9" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M81 18l19 28" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M8 8l-17 19" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M186 42l-12 16" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M131 30l19 16" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M106 22l21 14" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M185 40l-18 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M134 18l3 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M153 27l20 7" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M138 26l14 21" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M81 14l-9 6" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M184 33l17 14" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M79 20l2 13" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M11 5l-12 27" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M66 14l8 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M5 2l22 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M98 15l16 30" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M8 3l11 6" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M168 28l-17 23" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M76 19l-3 18" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M152 29l-16 8" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M183 44l1 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M83 19l6 8" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M176 33l18 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M84 20l13 11" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M175 32l-13 16" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M172 33l12 6" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M34 13l-3 9" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M22 14l16 21" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M15 5l4 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M46 6l18 6" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M11 7l12 20" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M61 13l6 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M88 11l-6 30" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M72 17l-1 10" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M17 4l21 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M57 10l-10 24" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M135 19l-18 18" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M187 36l-1 26" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M65 10l-21 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M105 24l-17 17" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M32 12l9 27" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M199 38l-15 11" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M96 21l-8 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M61 16l3 25" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M179 42l-8 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M46 9l12 26" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M199 50l3 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M194 41l-4 20" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M118 18l-11 23" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M139 28l1 18" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M125 18l10 8" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M195 46l0 25" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M182 44l-6 21" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M128 24l16 30" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M30 6l-18 15" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M190 36l3 24" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M124 27l12 14" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M105 14l-16 12" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M190 35l-15 14" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M176 40l-4 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M140 31l-13 26" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M191 46l-17 23" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M139 30l13 10" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M82 11l-3 21" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M14 4l-12 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M78 18l-3 18" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M34 3l5 6" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M175 30l-3 10" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M31 12l-22 13" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M111 20l12 11" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M199 49l21 28" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M67 8l11 24" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M21 11l0 15" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M166 33l16 29" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M164 29l-6 24" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M118 27l8 26" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M161 26l-7 16" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M132 29l-20 25" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M105 17l-17 11" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M9 10l12 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M50 7l21 8" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M156 26l22 15" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M102 19l-22 8" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M125 25l-21 29" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M2 13l-13 12" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M50 15l0 15" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M126 22l-20 11" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M99 12l10 22" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M112 17l-9 28" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M87 11l-9 6" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M177 34l-1 30" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M190 40l-2 30" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M42 8l10 8" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M81 17l-4 27" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M26 15l-2 8" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M124 27l-9 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M43 14l9 30" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M129 17l7 24" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M33 6l11 9" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M160 30l-4 24" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M132 29l-18 27" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M180 42l-21 30" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M135 22l-20 24" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><path d="M126 27l16 17" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M34 6l-19 7" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M137 19l21 14" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M184 43l9 9" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M160 31l8 25" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M99 16l1 19" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><path d="M81 8l-20 11" stroke="#1f6b3f" stroke-width="3" stroke-linecap="round"/><path d="M72 11l-7 17" stroke="#2f8a52" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="52" r="13" fill="url(#gr)"/><circle cx="96" cy="50" r="9" fill="url(#gg)"/><circle cx="150" cy="70" r="11" fill="url(#gr)"/></svg>
+
+    <!-- Top-Left Header (Matching Theme + Poster Identity) -->
+    <header class="hero-header">
+      <div class="dept-pill" id="deptPill">
+        DEPARTMENT OF COMMERCE • B.COM BANKING AND INSURANCE • <span class="bcopz-badge">BCOPZ</span>
+      </div>
+      <div class="title-lockup">
+        <div class="santa-hat-deco" aria-hidden="true">
+          <svg viewBox="0 0 64 48" width="52" height="39">
+            <path d="M8 34 C14 8, 42 4, 56 22 C49 26, 44 26, 45 34 Z" fill="#d62828" stroke="#800f18" stroke-width="1.5"/>
+            <circle cx="56" cy="23" r="6" fill="#fffaf0"/>
+            <rect x="4" y="31" width="44" height="10" rx="5" fill="#fffaf0"/>
+          </svg>
+        </div>
+        <h1 class="main-title" id="mainTitle">Christmas</h1>
+      </div>
+      <div class="sub-script" id="subScript">Friend Selection</div>
+      <p class="hero-tagline" id="heroTagline">✦ Tap a Santa to discover our Christmas Friend! ✦</p>
+    </header>
+
+    <!-- Top-Right Corner Note & Compact Controls -->
+    <aside class="top-right-hud">
+      <div class="corner-note" id="cornerNote">Let's make this Christmas more special together ♡</div>
+      <div class="hud-toolbar">
+        <button class="hud-btn hud-counter" id="rosterBtn" title="View participants & remaining Santas">
+          <span class="dot-live"></span>
+          <span>Left: <strong id="remainingCount">65</strong> / <strong id="totalCount">65</strong></span>
+        </button>
+        <button class="hud-btn" id="randomPickBtn" title="Randomly select an unrevealed Santa">
+          <span>🎲</span> <span class="btn-label">Surprise Pick</span>
+        </button>
+        <div class="theme-picker-wrap">
+          <button class="hud-btn" id="themeBtn" title="Switch poster Christmas theme">
+            <span>🎨</span> <span class="btn-label">Themes</span>
+          </button>
+          <div class="theme-popover hidden" id="themePopover">
+            <div class="theme-popover-title">Poster Themes</div>
+            <button class="theme-option active" data-theme="classic">
+              <span class="swatch sw-classic"></span> Midnight Poster Classic
+            </button>
+            <button class="theme-option" data-theme="candlelight">
+              <span class="swatch sw-candle"></span> Golden Candlelight
+            </button>
+            <button class="theme-option" data-theme="frost">
+              <span class="swatch sw-frost"></span> Starry Frost &amp; Aurora
+            </button>
+            <button class="theme-option" data-theme="crimson">
+              <span class="swatch sw-crimson"></span> Royal Holly &amp; Crimson
+            </button>
+          </div>
+        </div>
+        <button class="hud-btn" id="musicBtn" title="Toggle festive music box">
+          <span id="musicIcon">🔇</span> <span class="btn-label">Music</span>
+        </button>
+        <button class="hud-btn hud-btn-reset" id="resetStartBtn" title="Reset selection from the beginning">
+          <span>↺</span> <span class="btn-label">Reset</span>
+        </button>
+        <button class="hud-btn hud-btn-gold" id="manageBtn" title="Add/remove members & upload photos">
+          <span>⚙</span> <span class="btn-label" id="manageBtnLabel">Manage (65)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Bottom-Center Call To Action Pill (Matching Reference Theme) -->
+    <div class="bottom-cta-wrap" id="bottomCta">
+      <div class="tap-pulse-icon" aria-hidden="true">
+        <span class="ring r1"></span>
+        <span class="ring r2"></span>
+        <span class="hand-icon">👆</span>
+      </div>
+      <div class="cta-pill">
+        <span>✦</span>
+        <span id="ctaText">Tap any Santa to reveal the person!</span>
+        <span>✦</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Camera Controls -->
+    <div class="camera-controls">
+      <button class="cam-btn" id="zoomInBtn" title="Zoom in">+</button>
+      <button class="cam-btn" id="zoomOutBtn" title="Zoom out">−</button>
+      <button class="cam-btn cam-reset" id="resetCamBtn" title="Reset camera view">⟲ <span>Reset Camera</span></button>
+    </div>
+  </main>
+
+  <!-- =======================================================================
+       REVEAL MODAL (Shows Person's Photo, Name & Christmas Wish)
+       ======================================================================= -->
+  <div class="modal-backdrop hidden" id="revealModal" role="dialog" aria-modal="true" aria-labelledby="revealName">
+    <div class="reveal-card">
+      <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+      <button class="modal-close" id="closeRevealBtn" aria-label="Close reveal">&times;</button>
+
+      <div class="reveal-top-badges">
+        <span class="badge-bcopz" id="revealBatch">BCOPZ • B.Com B&amp;I</span>
+        <span class="badge-santa" id="revealSantaNo">Santa #01</span>
+      </div>
+
+      <div class="reveal-photo-wrap">
+        <div class="photo-halo"></div>
+        <img id="revealPhoto" src="" alt="Revealed Christmas Friend" class="reveal-photo" />
+        <div class="reveal-hat-badge" aria-hidden="true">🎅</div>
+      </div>
+
+      <p class="reveal-eyebrow">Your Christmas Friend Is</p>
+      <h2 class="reveal-name" id="revealName">Sample Name</h2>
+      <p class="reveal-subtitle" id="revealSubtitle">B.Com Banking &amp; Insurance • BCOPZ</p>
+
+      <blockquote class="reveal-message" id="revealMessage">
+        "May the spirit of Christmas fill your hearts with joy, peace and hope..."
+      </blockquote>
+
+      <div class="reveal-actions">
+        <button class="btn-secondary" id="unrevealBtn" title="Put this Santa back as unselected">
+          Hide Back
+        </button>
+        <button class="btn-primary" id="continueBtn">
+          Continue Exploring ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       ROSTER / REVEALED LIST DRAWER
+       ======================================================================= -->
+  <div class="modal-backdrop hidden" id="rosterModal" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
+    <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 id="rosterTitle">BCOPZ Christmas Roster (65 Santas)</h2>
+          <p class="panel-sub">Department of Commerce • B.Com Banking &amp; Insurance</p>
+        </div>
+        <button class="modal-close" id="closeRosterBtn" aria-label="Close roster">&times;</button>
+      </div>
+
+      <div class="panel-controls">
+        <input type="search" id="rosterSearch" class="text-input" placeholder="Search by name or Santa #..." />
+        <div class="toggle-group">
+          <label class="switch-label">
+            <input type="checkbox" id="toggleHideRevealed" checked />
+            <span>Disappear selected Santas</span>
+          </label>
+          <label class="switch-label">
+            <input type="checkbox" id="toggleShowTags" checked />
+            <span>Show revealed names</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="roster-grid" id="rosterGrid"></div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MANAGE 65 PARTICIPANTS MODAL (Upload Photos, Edit Names, Bulk Import)
+       ======================================================================= -->
+  <div class="modal-backdrop hidden" id="manageModal" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
+    <div class="panel-card panel-wide">
+      <div class="panel-header">
+        <div>
+          <h2 id="manageTitle">Manage Members &amp; Photos (<span id="manageCountHeading">65</span>)</h2>
+          <p class="panel-sub">Default is 65 members — add, remove, or replace with real classmates &amp; photos anytime.</p>
+        </div>
+        <button class="modal-close" id="closeManageBtn" aria-label="Close manager">&times;</button>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="tab-edit">1. Members (<span id="manageTabCount">65</span>)</button>
+        <button class="tab-btn" data-tab="tab-bulk">2. Bulk Upload Photos &amp; Names</button>
+        <button class="tab-btn" data-tab="tab-events">3. Event Controls &amp; Export</button>
+      </div>
+
+      <!-- Tab 1: Individual Editor -->
+      <div class="tab-panel active" id="tab-edit">
+        <div class="panel-controls">
+          <input type="search" id="manageSearch" class="text-input" placeholder="Filter members by name or #..." />
+          <div class="member-count-controls">
+            <label class="count-adjust-label" title="Set total number of Santas">
+              <span>Total:</span>
+              <input type="number" id="targetCountInput" class="count-input" min="1" max="200" value="65" />
+            </label>
+            <button class="btn-secondary btn-sm" id="applyCountBtn">Set Count</button>
+            <button class="btn-primary btn-sm" id="addMemberBtn">+ Add Member</button>
+          </div>
+        </div>
+        <div class="manage-list" id="manageList"></div>
+      </div>
+
+      <!-- Tab 2: Bulk Upload -->
+      <div class="tab-panel" id="tab-bulk">
+        <div class="bulk-columns">
+          <div class="bulk-box">
+            <h3>Bulk Upload Photos (Up to 65)</h3>
+            <p class="hint-text">
+              Drop photos here or select files. Tip: Name files like <code>01_Aarav.jpg</code> or <code>Anjali Nair.jpg</code> — we automatically detect slot numbers and names from filenames!
+            </p>
+            <label class="dropzone" id="photoDropzone">
+              <input type="file" id="bulkPhotoInput" accept="image/*" multiple hidden />
+              <div class="dropzone-icon">📸</div>
+              <strong>Click or Drag &amp; Drop Photos Here</strong>
+              <span>Supports JPG, PNG, WebP (auto-optimized)</span>
+            </label>
+            <div id="bulkPhotoStatus" class="status-banner hidden"></div>
+          </div>
+
+          <div class="bulk-box">
+            <h3>Bulk Paste 65 Names</h3>
+            <p class="hint-text">
+              Paste one name per line (lines 1 to 65). Existing photos are kept!
+            </p>
+            <textarea id="bulkNamesTextarea" class="names-textarea" rows="10" placeholder="1. Aarav Krishna&#10;2. Adithya Nair&#10;3. Aishwarya Menon&#10;..."></textarea>
+            <button class="btn-primary" id="applyBulkNamesBtn">Apply Names to Roster</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Event Controls & Export -->
+      <div class="tab-panel" id="tab-events">
+        <div class="controls-grid">
+          <div class="control-card">
+            <h3>🎲 Shuffle Santa Positions</h3>
+            <p>Randomize which of the 65 Santas corresponds to each person so nobody knows who is who!</p>
+            <button class="btn-primary" id="shuffleBtn">Shuffle 65 Santas</button>
+          </div>
+
+          <div class="control-card">
+            <h3>🔄 Reset Selection Progress</h3>
+            <p>Mark all 65 Santas back as unrevealed to start a fresh round of Christmas Friend Selection.</p>
+            <button class="btn-secondary" id="resetProgressBtn">Reset All Revealed (0/65)</button>
+          </div>
+
+          <div class="control-card">
+            <h3>💾 Export <code>participants.js</code></h3>
+            <p>Download your updated 65-person list (including uploaded photos) to permanently replace <code>data/participants.js</code> before hosting.</p>
+            <button class="btn-primary" id="exportJsBtn">Download participants.js</button>
+          </div>
+
+          <div class="control-card">
+            <h3>🧹 Restore Default Sample 65</h3>
+            <p>Clear browser-saved custom uploads and revert to the original 65 sample entries.</p>
+            <button class="btn-danger" id="restoreDefaultBtn">Restore Sample Data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       RESET FROM START CONFIRMATION MODAL
+       ======================================================================= -->
+  <div class="modal-backdrop hidden" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="reveal-card reset-card">
+      <button class="modal-close" id="closeResetBtn" aria-label="Close reset dialog">&times;</button>
+      <div class="reset-icon-badge" aria-hidden="true">↺</div>
+      <h2 class="reveal-name" id="resetTitle" style="font-size: 1.65rem;">Start Fresh?</h2>
+      <p class="reveal-subtitle" id="resetSubtitle" style="margin-top: 8px; line-height: 1.5;">
+        Bring all <strong id="resetTotalNum">65</strong> Santas back to the village and reset selection to <strong>0 / <span id="resetTotalNum2">65</span></strong>. Your uploaded names &amp; photos are kept safe!
+      </p>
+      <div class="reset-actions-col">
+        <button class="btn-primary" id="confirmResetBtn">Reset Progress (0 / <span id="resetBtnTotal">65</span>)</button>
+        <button class="btn-secondary" id="confirmResetShuffleBtn">Reset &amp; Reshuffle All Santas 🎲</button>
+        <button class="btn-ghost" id="cancelResetBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Scripts -->
+  <script src="data/participants.js"></script>
+  <script src="js/avatars.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
