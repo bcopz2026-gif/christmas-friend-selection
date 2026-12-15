@@ -2,11 +2,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { createSantaMeshes, MAX } from "./santas.js";
 import * as S from "./scenery.js";
 import { createDetails } from "./details.js";
@@ -21,23 +16,6 @@ const THEMES = {
 };
 const rand = (a, b) => a + Math.random() * (b - a);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-
-const ClarityPass = {
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 v;
-    void main(){
-      vec4 c = texture2D(tDiffuse, v);
-      c.rgb *= 1. - 0.11 * smoothstep(0.54, 0.96, distance(v, vec2(0.5)));
-      gl_FragColor = c;
-    }`
-};
-
-const CleanPixels = {
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: ClarityPass.vertexShader,
-  fragmentShader: "uniform sampler2D tDiffuse; varying vec2 v; void main(){ vec4 c=texture2D(tDiffuse,v); bvec3 ok=lessThan(abs(c.rgb),vec3(6e4)); gl_FragColor=vec4(all(ok)?max(c.rgb,0.):vec3(0.),1.); }"
-};
 
 class Particles {
   constructor(scene, max, blending) {
@@ -116,10 +94,9 @@ class WorldEngine {
 
     this._buildScene();
     this._buildCamera();
-    this._buildComposer();
     this._bindEvents();
     this.setTheme("frost");
-    this._applyQuality();
+    this._applyQuality(false);
   }
 
   _buildScene() {
@@ -333,45 +310,39 @@ class WorldEngine {
     pm.dispose();
   }
 
-  _buildComposer() {
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-    this.composer = new EffectComposer(this.renderer, target);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.composer.addPass(new ShaderPass(CleanPixels));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.45, 0.94);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.clarity = new ShaderPass(ClarityPass);
-    this.composer.addPass(this.clarity);
+  _syncPixelRatio() {
+    const dpr = window.devicePixelRatio || 1;
+    const cap = this.quality === 2 ? 2 : (dpr >= 1.5 ? 1.5 : dpr);
+    this.pixelRatio = Math.min(dpr, cap);
+    this.renderer.setPixelRatio(this.pixelRatio);
   }
 
-  _applyQuality() {
+  _applyQuality(preserveCamera = true) {
     const q = this.quality;
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, [1, 1.5, 2][q]);
-    this.renderer.setPixelRatio(this.pixelRatio);
-    this.composer.setPixelRatio(this.pixelRatio);
+    this._syncPixelRatio();
     this.sun.castShadow = q > 0;
     const size = q === 2 ? 2048 : 1024;
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     }
-    this.clarity.enabled = q === 2;
     this.snow[0].visible = q > 0;
     if (this.reflector) this.reflector.visible = q > 0;
-    this._resize();
+    this._resize(preserveCamera);
   }
 
-  _resize() {
+  _resize(preserveCamera = false) {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
+    if (!w || !h) return;
+    const prevTall = this.tall;
+    this._syncPixelRatio();
     this.renderer.setSize(w, h, false);
-    this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     this._layout(w / h);
     this.width = w; this.height = h;
     this.uni.scale.value = (this.pixelRatio * h) / 900;
     this.fx.material.uniforms.scale.value = (this.pixelRatio * h) / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
-    this.resetCamera(true);
+    if (!preserveCamera || prevTall !== this.tall) this.resetCamera(true);
   }
 
   flyToLandmark(id) {
@@ -421,7 +392,7 @@ class WorldEngine {
     this.hemi.color.set(t.hemi);
     this.hemi.groundColor.set(t.groundHemi);
     this.sun.color.set(t.sun);
-    this.bloom.strength = this.bloomBase = t.bloom;
+    this.bloomBase = t.bloom;
   }
 
   setRevealedIds(ids) {
@@ -578,7 +549,24 @@ class WorldEngine {
 
   _bindEvents() {
     let resizeTimer;
-    window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => this._resize(), 120); });
+    const scheduleResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => this._resize(true), 120); };
+    window.addEventListener("resize", scheduleResize);
+    if (typeof ResizeObserver !== "undefined") {
+      this._resizeObserver = new ResizeObserver(scheduleResize);
+      this._resizeObserver.observe(this.canvas);
+    }
+    let lastDpr = window.devicePixelRatio || 1;
+    const watchDpr = () => {
+      const mql = matchMedia(`(resolution: ${lastDpr}dppx)`);
+      const onChange = () => {
+        mql.removeEventListener("change", onChange);
+        lastDpr = window.devicePixelRatio || 1;
+        this._resize(true);
+        watchDpr();
+      };
+      mql.addEventListener("change", onChange);
+    };
+    watchDpr();
     const c = this.canvas;
     const local = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     let down = null, fingers = 0, lastTrail = 0;
@@ -637,18 +625,43 @@ class WorldEngine {
 
   start() {
     if (!this.renderer) return;
-    let last = performance.now(), frames = 0, since = last, warm = 0;
+    const maxQuality = matchMedia("(pointer: coarse)").matches ? 1 : 2;
+    let last = performance.now(), frames = 0, since = last, lowStreak = 0, highStreak = 0;
+    const resetWindow = (now = performance.now()) => { frames = 0; since = now; lowStreak = 0; highStreak = 0; };
+    document.addEventListener("visibilitychange", () => resetWindow());
+    window.addEventListener("focus", () => resetWindow());
     this.renderer.setAnimationLoop((now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
-      if (now - last > 500) { frames = 0; since = now; }
-      last = now;
+      if (now - last > 300 || document.hidden) { frames = 0; since = now; last = now; }
+      else last = now;
       this.update(dt);
       this.renderer.render(this.scene, this.camera);
+      if (document.hidden || (document.hasFocus && !document.hasFocus())) {
+        frames = 0; since = now;
+        return;
+      }
       frames++;
       if (now - since > 3000) {
         const fps = (frames * 1000) / (now - since);
         frames = 0; since = now;
-        if (warm++ > 0 && fps < 32 && this.quality > 0) { this.quality--; this._applyQuality(); }
+        if (fps < 24) {
+          highStreak = 0;
+          if (++lowStreak >= 2 && this.quality > 0) {
+            this.quality--;
+            lowStreak = 0;
+            this._applyQuality(true);
+          }
+        } else if (fps >= 48) {
+          lowStreak = 0;
+          if (++highStreak >= 2 && this.quality < maxQuality) {
+            this.quality++;
+            highStreak = 0;
+            this._applyQuality(true);
+          }
+        } else {
+          lowStreak = 0;
+          highStreak = 0;
+        }
       }
     });
   }
