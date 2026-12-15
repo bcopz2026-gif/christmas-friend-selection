@@ -204,5 +204,5 @@ window.BcopzStorage = (function () {
     }, intervalMs);
   }
 
-  return { get, set, remove, startSync };
+  return { get, getLocal: localGet, set, remove, startSync };
 })();

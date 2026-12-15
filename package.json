@@ -1,0 +1,12 @@
+{
+  "name": "bcopz-christmas-world",
+  "version": "2.1.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/world3d.js --bundle --minify --format=iife --outfile=js/world.js",
+    "dev": "esbuild src/world3d.js --bundle --format=iife --outfile=js/world.js --watch",
+    "serve": "npx serve ."
+  },
+  "dependencies": { "three": "0.187.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

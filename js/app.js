@@ -6,9 +6,13 @@
   const cfg = window.BCOPZ_CONFIG || {};
   const defaultList = (window.BCOPZ_PARTICIPANTS || []).map((p) => ({ ...p }));
 
-  // Load persisted custom participants & state from IndexedDB
-  const savedParticipants = await window.BcopzStorage.get("participants");
-  const savedState = (await window.BcopzStorage.get("event_state")) || {};
+  // Load cached local state immediately so the 3D scene and UI appear without waiting on remote network calls
+  const getLocal = window.BcopzStorage.getLocal || window.BcopzStorage.get;
+  const [savedParticipants, savedStateRaw] = await Promise.all([
+    getLocal("participants"),
+    getLocal("event_state")
+  ]);
+  const savedState = savedStateRaw || {};
 
   let participants = Array.isArray(savedParticipants) && savedParticipants.length > 0
     ? savedParticipants
@@ -22,10 +26,11 @@
   // Selected Santas disappear from the courtyard by default so only remaining ones stay visible
   let hideRevealed = savedState.hideRevealed !== undefined ? Boolean(savedState.hideRevealed) : true;
   let showNameTags = savedState.showNameTags !== undefined ? Boolean(savedState.showNameTags) : true;
-  let activeTheme = savedState.themeId || "classic";
+  let themeLocked = Boolean(savedState.themeLocked);
+  let activeTheme = themeLocked && savedState.themeId ? savedState.themeId : "frost";
   let activeRevealSanta = null;
 
-  try { await Promise.race([document.fonts.load("700 40px Playfair"), new Promise((r) => setTimeout(r, 1500))]); } catch {}
+  try { document.fonts.load("700 40px Playfair"); } catch {}
 
   // Apply config text to UI
   document.getElementById("deptPill").innerHTML =
@@ -69,7 +74,8 @@
       shuffleOrder,
       hideRevealed,
       showNameTags,
-      themeId: activeTheme
+      themeId: activeTheme,
+      themeLocked
     });
   }
 
@@ -122,6 +128,30 @@
       } else if (propId === "islands" || propId === "sky") {
         window.FestiveAudio.playShootingStar();
         if (propId === "islands") showToast("✨ Wishes launch across the Magic Islands!");
+      } else if (propId === "land-train") {
+        window.FestiveAudio.playChurchBells();
+        showToast("🚂 Choo-choo! Santa's Plaza Express hit turbo speed!");
+      } else if (propId.startsWith("land-penguin")) {
+        window.FestiveAudio.playSnowmanPop();
+        showToast("🐧 *Squawk!* Penguin did a frosty belly-flop backflip!");
+      } else if (propId.startsWith("land-reindeer")) {
+        window.FestiveAudio.playTreeSparkle();
+        showToast("🦌 Rudolph leaped sky-high with golden hoof sparkles!");
+      } else if (propId.startsWith("land-gift")) {
+        window.FestiveAudio.playRevealChime();
+        showToast("🎁 Hey! That cheeky runaway gift box refuses to be opened!");
+      } else if (propId.startsWith("land-nutcracker")) {
+        window.FestiveAudio.playChurchBells();
+        showToast("💂 *Click-clack!* Toy Nutcracker wound up to turbo march!");
+      } else if (propId.startsWith("land-bauble")) {
+        window.FestiveAudio.playSnowmanPop();
+        showToast("🔮 Boing! Giant Christmas bauble bounced sky-high!");
+      } else if (propId.startsWith("land-bunny")) {
+        window.FestiveAudio.playSnowmanPop();
+        showToast("🐰 Hop! Snow-Bunny leaped through the frost!");
+      } else if (propId.startsWith("land-pinwheel")) {
+        window.FestiveAudio.playTreeSparkle();
+        showToast("🎡 Wheee! Holiday star pinwheel is spinning fast!");
       }
     }
   });
@@ -312,6 +342,7 @@
   });
   document.querySelectorAll(".theme-option").forEach((btn) => {
     btn.addEventListener("click", async () => {
+      themeLocked = true;
       applyTheme(btn.dataset.theme);
       themePopover.classList.add("hidden");
       await saveEventState();
@@ -823,35 +854,57 @@
     }
   });
 
+  function applyRemoteState(key, val) {
+    if (key === "participants" && Array.isArray(val) && val.length > 0) {
+      participants = val;
+      const validIds = new Set(participants.map((p) => p.id));
+      shuffleOrder = shuffleOrder.filter((id) => validIds.has(id));
+      participants.forEach((p) => {
+        if (!shuffleOrder.includes(p.id)) shuffleOrder.push(p.id);
+      });
+      world.setParticipants(participants, shuffleOrder);
+      updateCounters();
+      if (!manageModal.classList.contains("hidden")) renderManageList();
+      if (!rosterModal.classList.contains("hidden")) renderRoster();
+    } else if (key === "event_state" && val && typeof val === "object") {
+      if (Array.isArray(val.revealedIds)) {
+        revealedIds = new Set(val.revealedIds);
+        world.setRevealedIds(revealedIds);
+      }
+      if (Array.isArray(val.shuffleOrder)) {
+        shuffleOrder = val.shuffleOrder;
+        world.setParticipants(participants, shuffleOrder);
+      }
+      if (typeof val.hideRevealed === "boolean") {
+        hideRevealed = val.hideRevealed;
+        toggleHideRevealed.checked = hideRevealed;
+        world.setOptions({ hideRevealed });
+      }
+      if (typeof val.showNameTags === "boolean") {
+        showNameTags = val.showNameTags;
+        toggleShowTags.checked = showNameTags;
+        world.setOptions({ showNameTags });
+      }
+      if (val.themeLocked && val.themeId && val.themeId !== activeTheme) {
+        themeLocked = true;
+        applyTheme(val.themeId);
+      }
+      updateCounters();
+      if (!rosterModal.classList.contains("hidden")) renderRoster();
+    }
+  }
+
+  // Hydrate latest remote state in the background without delaying initial render
+  Promise.all([
+    window.BcopzStorage.get("participants"),
+    window.BcopzStorage.get("event_state")
+  ]).then(([remoteParticipants, remoteState]) => {
+    if (remoteParticipants) applyRemoteState("participants", remoteParticipants);
+    if (remoteState) applyRemoteState("event_state", remoteState);
+  }).catch(() => {});
+
   // Live cross-device sync from Supabase
   if (typeof window.BcopzStorage.startSync === "function") {
-    window.BcopzStorage.startSync((key, val) => {
-      if (key === "participants" && Array.isArray(val) && val.length > 0) {
-        participants = val;
-        const validIds = new Set(participants.map((p) => p.id));
-        shuffleOrder = shuffleOrder.filter((id) => validIds.has(id));
-        participants.forEach((p) => {
-          if (!shuffleOrder.includes(p.id)) shuffleOrder.push(p.id);
-        });
-        world.setParticipants(participants, shuffleOrder);
-        updateCounters();
-        if (!manageModal.classList.contains("hidden")) renderManageList();
-        if (!rosterModal.classList.contains("hidden")) renderRoster();
-      } else if (key === "event_state" && val && typeof val === "object") {
-        if (Array.isArray(val.revealedIds)) {
-          revealedIds = new Set(val.revealedIds);
-          world.setRevealedIds(revealedIds);
-        }
-        if (Array.isArray(val.shuffleOrder)) {
-          shuffleOrder = val.shuffleOrder;
-          world.setParticipants(participants, shuffleOrder);
-        }
-        if (val.themeId && val.themeId !== activeTheme) {
-          applyTheme(val.themeId);
-        }
-        updateCounters();
-        if (!rosterModal.classList.contains("hidden")) renderRoster();
-      }
-    }, 5000);
+    window.BcopzStorage.startSync(applyRemoteState, 5000);
   }
 })();

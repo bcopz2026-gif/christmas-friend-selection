@@ -14,12 +14,12 @@ export function paint(geo, color, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 
   return g;
 }
 
-const ball = (r, s = 18) => new THREE.SphereGeometry(r, s, Math.round(s * 0.78));
-const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
-const ring = (r, t, s = 26) => new THREE.TorusGeometry(r, t, 12, s);
+const ball = (r, s = 24) => new THREE.SphereGeometry(r, s, Math.round(s * 0.8));
+const tube = (a, b, h, s = 20) => new THREE.CylinderGeometry(a, b, h, s);
+const ring = (r, t, s = 30) => new THREE.TorusGeometry(r, t, 14, s);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const flat = [Math.PI / 2, 0, 0];
-const RED = "#c81523", RED_DARK = "#9e0e1a", WHITE = "#fcfaf5", FUR = "#f4f1ea", BLACK = "#1b1411", SKIN = "#f6be9a";
+const RED = "#d41727", RED_DARK = "#a30f1c", WHITE = "#fdfbf7", FUR = "#f7f4ee", BLACK = "#1b1411", SKIN = "#f7c29e";
 
 function parts() {
   const torso = [
@@ -47,9 +47,12 @@ function parts() {
     paint(box(0.028, 0.13, 0.03), "#ffd56b", [-0.062, 0.65, 0.375]),
     paint(box(0.028, 0.13, 0.03), "#ffd56b", [0.062, 0.65, 0.375]),
     paint(box(0.045, 0.022, 0.032), "#ffe89e", [-0.02, 0.65, 0.38]),
-    paint(ball(0.024, 10), "#ffd56b", [0, 0.94, 0.345]),
-    paint(ball(0.024, 10), "#ffd56b", [0, 0.82, 0.365]),
-    paint(ball(0.024, 10), "#ffd56b", [0, 0.53, 0.378])
+    paint(ball(0.045, 10), "#ffd56b", [0, 0.94, 0.345]),
+    paint(ball(0.045, 10), "#ffd56b", [0, 0.82, 0.365]),
+    paint(ball(0.045, 10), "#ffd56b", [0, 0.53, 0.378]),
+    // Coat pocket trim & brass boot-cuff buckles
+    paint(box(0.11, 0.025, 0.025), "#ffd56b", [-0.2, 0.56, 0.33], [1, 1, 1], [0, -0.42, 0]),
+    paint(box(0.11, 0.025, 0.025), "#ffd56b", [0.2, 0.56, 0.33], [1, 1, 1], [0, 0.42, 0])
   ];
 
   const head = [
@@ -71,12 +74,20 @@ function parts() {
     paint(ball(0.048, 12), "#f48f88", [0.148, 1.215, 0.195], [1, 0.78, 0.5]),
     paint(ball(0.042, 10), SKIN, [-0.25, 1.24, 0.01], [0.7, 1.1, 0.8]),
     paint(ball(0.042, 10), SKIN, [0.25, 1.24, 0.01], [0.7, 1.1, 0.8]),
-    // Back hair + hat + fur brim puffs
-    paint(ball(0.155, 16), WHITE, [0, 1.19, -0.14], [1.55, 1, 0.9]),
+    // Back hair + hat + fur brim puffs + holly sprig & gold hat bell
+    paint(ball(0.155, 18), WHITE, [0, 1.19, -0.14], [1.55, 1, 0.9]),
     paint(ring(0.22, 0.056), WHITE, [0, 1.37, -0.01], [1, 1, 1], [Math.PI / 2 - 0.12, 0, 0]),
-    paint(new THREE.ConeGeometry(0.225, 0.27, 20), RED, [0, 1.5, -0.03], [1, 1, 1], [-0.12, 0, -0.08]),
-    paint(new THREE.ConeGeometry(0.115, 0.27, 16), RED, [0.09, 1.62, -0.06], [1, 1, 1], [0, 0, -1.2]),
-    paint(ball(0.078, 14), WHITE, [0.225, 1.6, -0.06])
+    paint(new THREE.ConeGeometry(0.225, 0.27, 24), RED, [0, 1.5, -0.03], [1, 1, 1], [-0.12, 0, -0.08]),
+    paint(new THREE.ConeGeometry(0.115, 0.27, 20), RED, [0.09, 1.62, -0.06], [1, 1, 1], [0, 0, -1.2]),
+    paint(ball(0.078, 16), WHITE, [0.225, 1.6, -0.06]),
+    // Holly leaves & berries on hat brim + golden wire-rim reading spectacles
+    paint(ball(0.032, 10), "#1f6b45", [-0.17, 1.4, 0.16], [1.6, 0.6, 0.9], [0.2, 0, 0.4]),
+    paint(ball(0.032, 10), "#277d52", [-0.13, 1.43, 0.17], [1.6, 0.6, 0.9], [0.2, 0, -0.3]),
+    paint(ball(0.02, 8), "#e63946", [-0.15, 1.41, 0.195]),
+    paint(ball(0.018, 8), "#e63946", [-0.125, 1.39, 0.20]),
+    paint(ring(0.052, 0.009, 16), "#f2cb79", [-0.085, 1.27, 0.26]),
+    paint(ring(0.052, 0.009, 16), "#f2cb79", [0.085, 1.27, 0.26]),
+    paint(box(0.07, 0.012, 0.012), "#f2cb79", [0, 1.275, 0.265])
   ];
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -104,8 +115,9 @@ function parts() {
   const leg = [
     paint(tube(0.112, 0.092, 0.24, 14), RED_DARK, [0, -0.11, 0]),
     paint(ring(0.102, 0.026, 18), "#4f3726", [0, -0.22, 0], [1, 1, 1], flat),
-    paint(tube(0.1, 0.108, 0.16, 14), BLACK, [0, -0.29, 0]),
-    paint(ball(0.112, 14), BLACK, [0, -0.36, 0.055], [1, 0.62, 1.52]),
+    paint(tube(0.1, 0.108, 0.16, 16), BLACK, [0, -0.29, 0]),
+    paint(ball(0.112, 16), BLACK, [0, -0.36, 0.055], [1, 0.62, 1.52]),
+    paint(box(0.06, 0.04, 0.02), "#f2cb79", [0, -0.31, 0.112]),
     paint(box(0.15, 0.026, 0.24), "#2b221e", [0, -0.405, 0.05])
   ];
 
@@ -117,7 +129,9 @@ function parts() {
     paint(box(0.15, 0.15, 0.15), "#1f7a4c", [0.09, 0.44, 0], [1, 1, 1], [0.4, 0.5, 0.2]),
     paint(box(0.16, 0.035, 0.16), "#ffd56b", [0.09, 0.44, 0], [1, 1, 1], [0.4, 0.5, 0.2]),
     paint(box(0.12, 0.12, 0.12), "#d62828", [-0.07, 0.43, 0.06], [1, 1, 1], [-0.3, 0.2, 0.4]),
-    paint(tube(0.02, 0.02, 0.18, 8), "#ffffff", [-0.01, 0.48, -0.06], [1, 1, 1], [0.2, 0, 0.3])
+    paint(box(0.13, 0.03, 0.13), "#ffd56b", [-0.07, 0.43, 0.06], [1, 1, 1], [-0.3, 0.2, 0.4]),
+    paint(tube(0.022, 0.022, 0.2, 10), "#ffffff", [-0.01, 0.48, -0.06], [1, 1, 1], [0.2, 0, 0.3]),
+    paint(ring(0.045, 0.018, 14), "#e63946", [0.02, 0.58, -0.04], [1, 1, 1], [0.2, 0, 0.3])
   ];
 
   return { torso, buckle, head, arm, leg, sack };
@@ -126,12 +140,12 @@ function parts() {
 export function createSantaMeshes(scene) {
   const cloth = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
-    roughness: 0.62,
-    sheen: 0.75,
-    sheenRoughness: 0.46,
-    sheenColor: new THREE.Color("#ffd4c8")
+    roughness: 0.56,
+    sheen: 0.85,
+    sheenRoughness: 0.42,
+    sheenColor: new THREE.Color("#ffe0d6")
   });
-  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.95 });
+  const metal = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.94, clearcoat: 1.0, clearcoatRoughness: 0.06 });
   const p = parts(), meshes = {};
   for (const [name, list] of Object.entries(p)) {
     const pair = name === "arm" || name === "leg" ? 2 : 1;
@@ -152,23 +166,49 @@ export function createSantaMeshes(scene) {
 
   function pose(i, s, t) {
     const walk = s.moving ? Math.sin(s.walkPhase) : 0;
+    const walkCos = s.moving ? Math.cos(s.walkPhase) : 0;
     const vanish = s.vanishing ? 1 - s.vanishTimer / 1.1 : 0;
     let size = s.size * s.visible;
     if (s.vanishing) size *= vanish < 0.3 ? 1 + vanish : Math.max(0, 1.3 * (1 - (vanish - 0.3) / 0.7));
-    const hop = s.jumpTimer > 0 ? Math.abs(Math.sin(s.jumpTimer * Math.PI * 3)) * 0.4 : 0;
-    root.position.set(s.x, hop + vanish * 1.6, s.z);
+
+    const hop = s.jumpTimer > 0 ? Math.abs(Math.sin(s.jumpTimer * Math.PI * 3)) * 0.38 : 0;
+    const baseY = s.y || 0;
+
+    body.rotation.set(0, 0, 0);
+    body.scale.set(1, 1, 1);
+    rig.head.rotation.set(0, 0, 0);
+    rig.sack.rotation.set(0, 0, 0);
+
+    root.position.set(s.x, baseY + hop + vanish * 1.6, s.z);
     root.rotation.y = s.yaw + vanish * 9;
     root.scale.setScalar(size);
-    body.position.y = s.moving ? Math.abs(Math.cos(s.walkPhase)) * 0.07 : Math.sin(t * 2 + i) * 0.012;
-    body.rotation.z = walk * 0.05;
-    rig.head.rotation.z = -walk * 0.03;
-    rig.legL.rotation.x = walk * 0.6;
-    rig.legR.rotation.x = -walk * 0.6;
-    rig.armL.rotation.set(-walk * 0.55, 0, -0.22);
-    if (s.waveTimer > 0) rig.armR.rotation.set(0, 0, 2.45 + Math.sin(t * 11) * 0.35);
-    else rig.armR.rotation.set(walk * 0.55, 0, 0.22);
-    rig.sack.position.y = 0.82 + (s.moving ? Math.abs(Math.sin(s.walkPhase)) * 0.07 : 0);
-    rig.sack.rotation.z = walk * 0.12;
+
+    if (s.climbing) {
+      // Cute climbing/stepping-up pose onto ledges, steps, benches, and planters
+      const climbCycle = Math.sin(s.walkPhase * 1.25);
+      body.position.y = Math.abs(climbCycle) * 0.08;
+      body.rotation.set(0.22, 0, climbCycle * 0.08);
+      rig.head.rotation.set(-0.18, climbCycle * 0.1, 0);
+      rig.legL.rotation.x = Math.max(-0.2, climbCycle * 0.95);
+      rig.legR.rotation.x = Math.max(-0.2, -climbCycle * 0.95);
+      rig.armL.rotation.set(-1.35 + climbCycle * 0.55, 0, -0.35);
+      rig.armR.rotation.set(-1.35 - climbCycle * 0.55, 0, 0.35);
+      rig.sack.position.y = 0.84;
+      rig.sack.rotation.set(-0.15, 0, climbCycle * 0.14);
+    } else {
+      const stride = s.moving ? 0.65 : 0;
+      body.position.y = s.moving ? Math.abs(walkCos) * 0.075 : Math.sin(t * 2.2 + i) * 0.014;
+      body.rotation.set(s.moving ? 0.06 : 0, 0, walk * 0.06);
+      rig.head.rotation.set(s.moving ? -0.02 : Math.sin(t * 1.5 + i) * 0.04, s.moving ? 0 : Math.sin(t * 0.9 + i * 2) * 0.16, -walk * 0.04);
+      rig.legL.rotation.x = walk * stride;
+      rig.legR.rotation.x = -walk * stride;
+      rig.armL.rotation.set(-walk * 0.58, 0, -0.24);
+      if (s.waveTimer > 0) rig.armR.rotation.set(0, 0, 2.42 + Math.sin(t * 11) * 0.34);
+      else rig.armR.rotation.set(walk * 0.58, 0, 0.24);
+      rig.sack.position.y = 0.82 + (s.moving ? Math.abs(walk) * 0.07 : 0);
+      rig.sack.rotation.z = walk * 0.12;
+    }
+
     root.updateMatrixWorld(true);
     meshes.torso.setMatrixAt(i, body.matrixWorld);
     meshes.buckle.setMatrixAt(i, body.matrixWorld);

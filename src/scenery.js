@@ -26,12 +26,24 @@ export const glowTexture = canvasTexture(128, 128, (g) => {
   g.fillRect(0, 0, 128, 128);
 });
 
+export const microBump = canvasTexture(256, 256, (c, w, h) => {
+  c.fillStyle = "#808080";
+  c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3200; i++) {
+    const v = Math.floor(110 + Math.random() * 44);
+    c.fillStyle = `rgb(${v},${v},${v})`;
+    c.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+  }
+}, false);
+microBump.wrapS = microBump.wrapT = THREE.RepeatWrapping;
+microBump.repeat.set(6, 6);
+
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
 const light = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
 const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
-const marbleMat = std("#eef3fc", { roughness: 0.25, metalness: 0.14, envMapIntensity: 1.55 });
-const trimMarble = std("#dbe4f4", { roughness: 0.34, metalness: 0.1, envMapIntensity: 1.3 });
-const goldMat = std("#ffd478", { roughness: 0.2, metalness: 0.92, emissive: "#7c4e0b", emissiveIntensity: 0.32, envMapIntensity: 2.2 });
+const marbleMat = new THREE.MeshPhysicalMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.1, clearcoat: 0.65, clearcoatRoughness: 0.14, bumpMap: microBump, bumpScale: 0.015, envMapIntensity: 1.5 });
+const trimMarble = new THREE.MeshPhysicalMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, clearcoat: 0.45, clearcoatRoughness: 0.2, bumpMap: microBump, bumpScale: 0.018, envMapIntensity: 1.3 });
+const goldMat = new THREE.MeshPhysicalMaterial({ color: "#f4cd78", roughness: 0.16, metalness: 0.92, clearcoat: 1.0, clearcoatRoughness: 0.06, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.3 });
 const cache = new Map();
 const shared = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
 
@@ -50,15 +62,15 @@ const cone = (r, h, s = 20) => new THREE.ConeGeometry(r, h, s);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function halo(parent, color, size, x, y, z, opacity = 0.75) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  s.scale.setScalar(size);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color, opacity: opacity * 0.24, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  s.scale.setScalar(size * 0.42);
   s.position.set(x, y, z);
   parent.add(s);
   return s;
 }
 
 function pool(parent, color, w, d, x, z, opacity = 0.48) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: glowTexture, color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: glowTexture, color, opacity: opacity * 0.28, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(x, 0.035 + rnd(0, 0.008), z);
   parent.add(m);
@@ -217,8 +229,8 @@ export function ground() {
         const a0 = (s / segs) * Math.PI * 2 + (rIdx % 2) * (Math.PI / segs);
         const a1 = ((s + 1) / segs) * Math.PI * 2 + (rIdx % 2) * (Math.PI / segs);
         const v = rnd(0, 1);
-        c.fillStyle = rough ? `hsl(0,0%,${22 + v * 18}%)` : `hsl(222,${14 + v * 14}%,${78 + v * 15}%)`;
-        c.strokeStyle = rough ? "#707070" : "rgba(130,145,175,0.45)";
+        c.fillStyle = rough ? `hsl(0,0%,${22 + v * 18}%)` : `hsl(224,${20 + v * 14}%,${84 + v * 12}%)`;
+        c.strokeStyle = rough ? "#707070" : "rgba(58,80,136,0.52)";
         c.lineWidth = 3;
         c.beginPath();
         c.arc(cx, cy, rOut - 2, a0 + 0.003, a1 - 0.003);
@@ -259,17 +271,22 @@ export function ground() {
 
   const map = canvasTexture(2048, 2048, draw(false));
   const roughnessMap = canvasTexture(1024, 1024, draw(true), false);
-  const mat = new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshPhysicalMaterial({
     map,
     roughnessMap,
     bumpMap: roughnessMap,
-    bumpScale: 0.45,
-    roughness: 0.25,
-    metalness: 0.2,
-    envMapIntensity: 1.65
+    bumpScale: 0.35,
+    roughness: 0.18,
+    metalness: 0.12,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.08,
+    transparent: true,
+    opacity: 0.82,
+    envMapIntensity: 1.4
   });
-  const plaza = add(g, new THREE.CircleGeometry(30.5, 72), mat, 0, 0, 2, false);
+  const plaza = add(g, new THREE.CircleGeometry(30.5, 112), mat, 0, 0, 2, false);
   plaza.rotation.x = -Math.PI / 2;
+  plaza.renderOrder = 1;
 
   const goldGlow = light("#ffd578", 2.1);
   // Sculpted perimeter stepped curb & glowing trim rings
@@ -288,32 +305,65 @@ export function ground() {
   addDetailedPlanter(g, 12.8, 8.2, 2.5, goldGlow);
   addDetailedPlanter(g, -15.8, -1.5, 1.8, goldGlow);
   addDetailedPlanter(g, 15.8, -1.5, 1.8, goldGlow);
-
-  // Soft sea of clouds below the floating deck
-  const cloudMat = std("#9aa6d8", { roughness: 0.96, emissive: "#484578", emissiveIntensity: 0.38 });
-  seed = 61;
-  for (let i = 0; i < 64; i++) {
-    const a = rnd(0, Math.PI * 2), r = rnd(33, 92);
-    const c = add(g, ball(1, 14), cloudMat, Math.cos(a) * r, rnd(-7.2, -1.9), Math.sin(a) * r - 18, false);
-    c.scale.set(rnd(5.5, 14), rnd(1.5, 3.8), rnd(4.5, 10.5));
-  }
   return { group: g, map };
 }
 
 export function mountains() {
   const g = new THREE.Group();
-  const peaks = [];
   seed = 73;
-  for (let i = 0; i < 20; i++) {
-    const a = -Math.PI * 0.92 + (i / 19) * Math.PI * 0.84;
-    const dist = rnd(78, 104);
-    const x = Math.cos(a) * dist * 1.25, z = Math.sin(a) * dist * 0.8 - 22;
-    const r = rnd(14, 24), h = rnd(16, 30);
-    peaks.push(paint(cone(r, h, 9), i % 2 ? "#353c6e" : "#272d58", [x, h * 0.3, z], [1.2, 1, 0.9], [0, rnd(0, 1.5), 0]));
-    peaks.push(paint(cone(r * 0.5, h * 0.44, 9), "#b6c4ef", [x, h * 0.56, z], [1.18, 1, 0.88], [0, rnd(0, 1.5), 0]));
+  // Sculpted multi-ridged alpine range with granite slopes & crisp moonlit snow caps
+  const geo = new THREE.PlaneGeometry(240, 68, 120, 32);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const rock = new THREE.Color("#222a4d");
+  const slate = new THREE.Color("#364575");
+  const snow = new THREE.Color("#eef5ff");
+  const cTmp = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const nx = x * 0.042, nz = z * 0.065;
+    const ridge1 = 1 - Math.abs(Math.sin(nx * 1.4 + Math.cos(nz * 1.2) * 0.9));
+    const ridge2 = 1 - Math.abs(Math.cos(nx * 2.9 - Math.sin(nz * 2.1) * 0.7));
+    const detail = Math.sin(x * 0.18 + z * 0.14) * 0.5 + 0.5;
+    const archMask = Math.sin(((z + 34) / 68) * Math.PI);
+    const valleyDip = 0.55 + 0.45 * Math.min(1, Math.abs(x) / 36);
+    const h = Math.max(0, (ridge1 * 22 + ridge2 * 10 + detail * 3.5) * archMask * valleyDip);
+    pos.setY(i, h - 2.0);
+    // Curve the range gently around the back horizon
+    const bend = (x * x) * 0.0022;
+    pos.setZ(i, z - 86 + bend);
+
+    const snowFactor = THREE.MathUtils.smoothstep(h, 11, 20);
+    cTmp.copy(rock).lerp(slate, detail * 0.65).lerp(snow, snowFactor);
+    cTmp.toArray(cols, i * 3);
   }
-  const m = add(g, mergeGeometries(peaks), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.08 }), 0, 0, 0, false);
-  m.receiveShadow = false;
+  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  const range = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.78, metalness: 0.05, bumpMap: microBump, bumpScale: 0.25
+  }));
+  g.add(range);
+
+  // Alpine pine treeline along the foothills
+  const pineGeo = mergeGeometries([
+    paint(cone(1.6, 4.8, 10), "#104c32", [0, 2.4, 0]),
+    paint(cone(1.2, 3.4, 10), "#e8f3ff", [0, 3.7, 0])
+  ]);
+  const pineCount = 72;
+  const pines = new THREE.InstancedMesh(pineGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }), pineCount);
+  const d = new THREE.Object3D();
+  for (let i = 0; i < pineCount; i++) {
+    const a = -Math.PI * 0.92 + (i / (pineCount - 1)) * Math.PI * 0.84;
+    const dist = rnd(48, 66);
+    d.position.set(Math.cos(a) * dist * 1.3, -1.5 + rnd(0, 1.8), Math.sin(a) * dist * 0.75 - 24);
+    d.scale.setScalar(rnd(0.8, 1.55));
+    d.rotation.set(0, rnd(0, 6.28), 0);
+    d.updateMatrix();
+    pines.setMatrixAt(i, d.matrix);
+  }
+  g.add(pines);
   return g;
 }
 
@@ -344,18 +394,24 @@ export function citadel() {
   add(g, tube(0.55, 0.85, 1.35, 20), marbleMat, 0, fy + 1.05, fz, true);
   add(g, tube(1.6, 0.8, 0.35, 28), marbleMat, 0, fy + 1.75, fz, true);
   add(g, tube(1.45, 1.45, 0.08, 24), cyanLight, 0, fy + 1.9, fz, false);
-  // 8 arching glowing water jets
+  // 8 arching glowing water jets with golden sculpted nozzles
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
+    add(g, ball(0.11, 10), goldMat, Math.cos(a) * 0.55, fy + 1.93, fz + Math.sin(a) * 0.55, false);
     const jetCurve = new THREE.CatmullRomCurve3([
-      V(Math.cos(a) * 0.5, fy + 1.95, fz + Math.sin(a) * 0.5),
+      V(Math.cos(a) * 0.55, fy + 1.95, fz + Math.sin(a) * 0.55),
       V(Math.cos(a) * 1.45, fy + 2.75, fz + Math.sin(a) * 1.45),
       V(Math.cos(a) * 2.25, fy + 0.45, fz + Math.sin(a) * 2.25)
     ]);
-    add(g, new THREE.TubeGeometry(jetCurve, 14, 0.045, 6, false), cyanLight, 0, 0, 0, false);
+    add(g, new THREE.TubeGeometry(jetCurve, 18, 0.045, 8, false), cyanLight, 0, 0, 0, false);
   }
-  const fountainJet = add(g, cone(0.58, 4.6, 18), light("#9ef0ff", 2.7), 0, fy + 3.85, fz, false);
+  const fountainJet = add(g, cone(0.52, 4.6, 24), light("#9ef0ff", 2.4), 0, fy + 3.85, fz, false);
   fountainJet.rotation.x = Math.PI;
+  const rippleMat = new THREE.MeshBasicMaterial({ color: "#b6f4ff", transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
+  const ripple1 = add(g, new THREE.RingGeometry(0.9, 1.05, 48), rippleMat.clone(), 0, fy + 0.47, fz, false);
+  ripple1.rotation.x = -Math.PI / 2;
+  const ripple2 = add(g, new THREE.RingGeometry(1.7, 1.85, 48), rippleMat.clone(), 0, fy + 0.47, fz, false);
+  ripple2.rotation.x = -Math.PI / 2;
   halo(g, "#74e6ff", 6.5, 0, fy + 2.4, fz, 0.72);
 
   // Detailed Gothic-Futuristic Spires, Columns & Pointed Arches
@@ -369,9 +425,10 @@ export function citadel() {
     // Plinth & fluted shaft
     add(g, box(sr * 1.65, 1.2, sr * 1.65), trimMarble, sx, 1.5, sz);
     add(g, tube(sr * 0.62, sr * 0.85, sh * 0.62, 12), marbleMat, sx, sh * 0.31 + 1.8, sz);
-    // Gold molding collars
-    add(g, tube(sr * 0.78, sr * 0.78, 0.2, 12), goldMat, sx, sh * 0.62 + 1.8, sz);
-    add(g, tube(sr * 0.92, sr * 0.92, 0.16, 12), goldMat, sx, 2.15, sz);
+    // Gold molding collars + mid-shaft filigree ring
+    add(g, tube(sr * 0.78, sr * 0.78, 0.2, 16), goldMat, sx, sh * 0.62 + 1.8, sz);
+    add(g, tube(sr * 0.85, sr * 0.85, 0.14, 16), goldMat, sx, sh * 0.34 + 1.8, sz);
+    add(g, tube(sr * 0.92, sr * 0.92, 0.16, 16), goldMat, sx, 2.15, sz);
     // Glowing cyan energy slits
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2;
@@ -401,15 +458,20 @@ export function citadel() {
   // Inner bright core
   const innerCrystal = add(crystalGroup, new THREE.OctahedronGeometry(1.35, 0), light("#dff8ff", 2.2), 0, 0, 0, false);
   innerCrystal.scale.set(0.9, 1.35, 0.9);
-  // Outer faceted sapphire shell
+  // Outer faceted sapphire diamond shell with iridescence & clearcoat
   const outerMat = new THREE.MeshPhysicalMaterial({
-    color: "#8ee4ff",
-    emissive: "#2f8fff",
-    emissiveIntensity: 0.9,
-    roughness: 0.06,
-    metalness: 0.15,
+    color: "#7ae0ff",
+    emissive: "#1c7dff",
+    emissiveIntensity: 0.75,
+    roughness: 0.04,
+    metalness: 0.12,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    iridescence: 0.65,
+    iridescenceIOR: 1.45,
+    envMapIntensity: 2.3,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.78,
     flatShading: true
   });
   const crystal = add(crystalGroup, new THREE.OctahedronGeometry(2.28, 0), outerMat, 0, 0, 0, false);
@@ -436,19 +498,24 @@ export function citadel() {
   };
   const ring1 = makeAstrolabeRing(3.7, 0.16, 0.65, 0.2, 0.35);
   const ring2 = makeAstrolabeRing(4.55, 0.13, -0.55, 0.4, -0.45);
+  // Inner filigree diamond collar around the crystal
+  add(crystalGroup, new THREE.TorusGeometry(2.45, 0.055, 10, 48), goldMat, 0, 0, 0, false).rotation.x = Math.PI / 2;
 
-  const beam = add(g, tube(0.22, 0.58, 38, 12), new THREE.MeshBasicMaterial({ color: "#ffe2a6", transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 23, -0.7, false);
+  const beam = add(g, tube(0.14, 0.38, 38, 12), new THREE.MeshBasicMaterial({ color: "#ffe2a6", transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 23, -0.7, false);
   const lamp = new THREE.PointLight("#82dcff", 50, 30, 1.5);
   lamp.position.set(0, 6.5, 2.8);
   g.add(lamp);
   pool(g, "#72d6ff", 18, 14, 0, 2.8, 0.42);
 
-  return { group: g, crystal, innerCrystal, crystalGroup, crystalHalo, ring1, ring2, fountainJet, beam, lamp };
+  return { group: g, crystal, innerCrystal, crystalGroup, crystalHalo, ring1, ring2, fountainJet, ripple1, ripple2, beam, lamp };
 }
 
 export function pavilion() {
   const g = new THREE.Group();
-  const warmGlass = std("#ffc978", { roughness: 0.15, metalness: 0.1, emissive: "#ffb347", emissiveIntensity: 0.85, transparent: true, opacity: 0.76 });
+  const warmGlass = new THREE.MeshPhysicalMaterial({
+    color: "#ffd188", roughness: 0.08, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05,
+    emissive: "#ffb347", emissiveIntensity: 0.65, envMapIntensity: 1.8, transparent: true, opacity: 0.72
+  });
   const goldGlow = light("#ffd574", 2.2);
   const warmLamp = light("#ffe39a", 2.6);
 
@@ -483,6 +550,11 @@ export function pavilion() {
   add(g, tube(5.1, 5.4, 0.28, 36), trimMarble, 0, 4.56, 0, true);
   add(g, new THREE.TorusGeometry(6.16, 0.11, 10, 48), goldGlow, 0, 4.22, 0, false).rotation.x = Math.PI / 2;
   add(g, new THREE.TorusGeometry(5.12, 0.06, 8, 44), goldGlow, 0, 4.68, 0, false).rotation.x = Math.PI / 2;
+  // Hanging warm soffit bulb drops along the cantilevered roof rim
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    add(g, ball(0.06, 8), warmLamp, Math.cos(a) * 5.9, 4.02, Math.sin(a) * 5.9, false);
+  }
 
   // High-res illuminated "★ BCOPZ / FRIEND SELECTION" glass sign
   const signMap = canvasTexture(1024, 384, (c, W, H) => {
@@ -505,11 +577,23 @@ export function pavilion() {
   });
   add(g, box(4.5, 1.65, 0.14), new THREE.MeshBasicMaterial({ map: signMap }), 2.55, 2.75, 4.25, false).rotation.y = 0.55;
 
-  // Outdoor cafe bistro tables with glowing table lamps
+  // Outdoor cafe bistro tables with glowing table lamps, coffee cups & paired chairs
+  const chairWood = std("#5c3520", { roughness: 0.65 });
   for (const [tx, tz] of [[5.6, 2.8], [4.2, 5.1], [6.2, 0.4]]) {
-    add(g, tube(0.42, 0.42, 0.06, 16), marbleMat, tx, 0.82, tz, false);
-    add(g, tube(0.06, 0.22, 0.8, 10), goldMat, tx, 0.4, tz, false);
-    add(g, ball(0.09, 8), warmLamp, tx, 0.94, tz, false);
+    add(g, tube(0.45, 0.45, 0.06, 20), marbleMat, tx, 0.82, tz, false);
+    add(g, new THREE.TorusGeometry(0.45, 0.02, 8, 24), goldMat, tx, 0.82, tz, false).rotation.x = Math.PI / 2;
+    add(g, tube(0.06, 0.22, 0.8, 12), goldMat, tx, 0.4, tz, false);
+    add(g, ball(0.09, 10), warmLamp, tx, 0.94, tz, false);
+    // Tiny porcelain espresso cups on table
+    add(g, tube(0.045, 0.035, 0.07, 10), marbleMat, tx - 0.18, 0.88, tz + 0.14, false);
+    add(g, tube(0.045, 0.035, 0.07, 10), marbleMat, tx + 0.18, 0.88, tz - 0.14, false);
+    // Paired cafe chairs flanking each table
+    for (const s of [-1, 1]) {
+      const cx = tx + s * 0.68;
+      add(g, tube(0.2, 0.2, 0.05, 14), chairWood, cx, 0.46, tz, false);
+      add(g, tube(0.03, 0.04, 0.46, 8), goldMat, cx, 0.23, tz, false);
+      add(g, box(0.05, 0.4, 0.34), chairWood, cx + s * 0.18, 0.68, tz, false);
+    }
   }
 
   // Two detailed golden-lit courtyard trees flanking the pavilion
@@ -537,18 +621,23 @@ export function skyGarden() {
   add(g, tube(5.2, 5.2, 0.22, 28), grass, 0, 0.48, 0, false);
   add(g, new THREE.TorusGeometry(5.72, 0.09, 10, 42), goldGlow, 0, 0.45, 0, false).rotation.x = Math.PI / 2;
 
-  // Perimeter marble & gold garden gazebo pillars
+  // Perimeter marble & gold garden gazebo pillars + glowing stone lanterns
   for (let i = 0; i < 6; i++) {
     const a = -Math.PI * 0.75 + (i / 5) * Math.PI * 1.1;
-    add(g, tube(0.12, 0.15, 1.5, 10), trimMarble, Math.cos(a) * 4.8, 1.25, Math.sin(a) * 4.8, false);
-    add(g, ball(0.14, 8), goldGlow, Math.cos(a) * 4.8, 2.08, Math.sin(a) * 4.8, false);
+    add(g, tube(0.12, 0.15, 1.5, 14), trimMarble, Math.cos(a) * 4.8, 1.25, Math.sin(a) * 4.8, false);
+    add(g, ball(0.14, 12), goldGlow, Math.cos(a) * 4.8, 2.08, Math.sin(a) * 4.8, false);
+  }
+  for (const [lx, lz] of [[2.8, 2.6], [-3.2, -2.1]]) {
+    add(g, box(0.36, 0.65, 0.36), trimMarble, lx, 0.82, lz, false);
+    add(g, ball(0.14, 10), goldGlow, lx, 1.25, lz, false);
+    add(g, cone(0.3, 0.25, 4), goldMat, lx, 1.46, lz, false).rotation.y = Math.PI / 4;
   }
 
   // Hero Bioluminescent Blossom Sky Tree with twisted limbs & 36+ blossom clusters
   addDetailedTree(g, -0.3, 0.5, -0.4, 1.75, "#563222", [
-    { color: "#ea94dc", emissive: "#7c2672", ei: 0.45 },
-    { color: "#f6b2ec", emissive: "#943586", ei: 0.4 },
-    { color: "#d677c8", emissive: "#6b1f62", ei: 0.35 }
+    { color: "#ff5db1", emissive: "#941c64", ei: 0.42 },
+    { color: "#ff8ad0", emissive: "#ad2a78", ei: 0.38 },
+    { color: "#e64998", emissive: "#821856", ei: 0.35 }
   ], "#ffd578");
   halo(g, "#ffd478", 8.0, -0.2, 4.4, 0.2, 0.68);
 
@@ -660,6 +749,13 @@ export function streetLamp() {
   }
   add(g, cone(0.27, 0.26, 16), baseMat, 0, 3.38, 0);
   add(g, ball(0.08, 8), glass, 0, 3.55, 0, false);
+  // Festive pine collar, crimson bow & gold bells on lamp post
+  const pine = shared("lampPine", () => std("#1d633d", { roughness: 0.72 }));
+  const bow = shared("lampBow", () => std("#d62828", { roughness: 0.45 }));
+  add(g, new THREE.TorusGeometry(0.19, 0.065, 8, 18), pine, 0, 2.38, 0, false).rotation.x = Math.PI / 2;
+  add(g, ball(0.085, 8), bow, 0, 2.38, 0.24, false).scale.set(1.5, 0.85, 0.7);
+  add(g, ball(0.045, 8), goldMat, -0.14, 2.26, 0.16, false);
+  add(g, ball(0.045, 8), goldMat, 0.14, 2.26, 0.16, false);
   halo(g, "#ffcb6e", 3.0, 0, 2.9, 0, 0.65);
   pool(g, "#ffc060", 7.8, 7.8, 0, 0, 0.48);
   return g;
