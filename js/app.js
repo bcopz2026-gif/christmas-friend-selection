@@ -68,7 +68,11 @@
     return window.AvatarGenerator.createSampleAvatar(person.id, person.name);
   }
 
+  let hasLocalMutation = false;
+  let saveParticipantsTimer = null;
+
   async function saveEventState() {
+    hasLocalMutation = true;
     await window.BcopzStorage.set("event_state", {
       revealedIds: Array.from(revealedIds),
       shuffleOrder,
@@ -80,7 +84,21 @@
   }
 
   async function saveParticipants() {
+    hasLocalMutation = true;
+    if (saveParticipantsTimer) {
+      clearTimeout(saveParticipantsTimer);
+      saveParticipantsTimer = null;
+    }
     await window.BcopzStorage.set("participants", participants);
+  }
+
+  function scheduleSaveParticipants() {
+    hasLocalMutation = true;
+    clearTimeout(saveParticipantsTimer);
+    saveParticipantsTimer = setTimeout(() => {
+      saveParticipantsTimer = null;
+      window.BcopzStorage.set("participants", participants);
+    }, 450);
   }
 
   function updateCounters() {
@@ -97,7 +115,7 @@
     document.getElementById("resetTotalNum").textContent = total;
     document.getElementById("resetTotalNum2").textContent = total;
     document.getElementById("resetBtnTotal").textContent = total;
-    document.getElementById("resetProgressBtn").textContent = `Reset All Revealed (0/${total})`;
+    document.getElementById("resetProgressBtn").textContent = `Reset All Revealed (${validRevealed.length}/${total})`;
     if (targetCountInput) targetCountInput.value = total;
   }
 
@@ -238,6 +256,7 @@
     revealModal.classList.add("hidden");
     revealCard.style.transform = "";
     revealCard.classList.remove("is-entered");
+    world.highlightedSantaId = null;
     activeRevealSanta = null;
   }
 
@@ -504,7 +523,7 @@
     });
   });
 
-  function resizeImageFile(file, maxSize = 420) {
+  function resizeImageFile(file, maxSize = 360) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
@@ -526,7 +545,7 @@
           canvasTmp.height = h;
           const ctxTmp = canvasTmp.getContext("2d");
           ctxTmp.drawImage(img, 0, 0, w, h);
-          resolve(canvasTmp.toDataURL("image/jpeg", 0.86));
+          resolve(canvasTmp.toDataURL("image/jpeg", 0.8));
         };
         img.onerror = reject;
         img.src = reader.result;
@@ -538,10 +557,11 @@
 
   function renderManageList() {
     const q = (manageSearch.value || "").trim().toLowerCase();
+    const qNum = q.replace(/^#/, "");
     manageList.innerHTML = "";
 
     participants.forEach((p, idx) => {
-      if (q && !p.name.toLowerCase().includes(q) && String(p.id) !== q) return;
+      if (q && !p.name.toLowerCase().includes(q) && String(p.id) !== qNum) return;
 
       const row = document.createElement("div");
       row.className = "manage-row";
@@ -562,28 +582,28 @@
       nameIn.className = "text-input";
       nameIn.value = p.name;
       nameIn.placeholder = "Full Name";
-      nameIn.addEventListener("input", async () => {
+      nameIn.addEventListener("input", () => {
         participants[idx].name = nameIn.value;
         world.setParticipants(participants, shuffleOrder);
-        await saveParticipants();
+        scheduleSaveParticipants();
       });
 
       const subIn = document.createElement("input");
       subIn.className = "text-input";
       subIn.value = p.subtitle || "";
       subIn.placeholder = "Class / Roll No";
-      subIn.addEventListener("input", async () => {
+      subIn.addEventListener("input", () => {
         participants[idx].subtitle = subIn.value;
-        await saveParticipants();
+        scheduleSaveParticipants();
       });
 
       const msgIn = document.createElement("input");
       msgIn.className = "text-input";
       msgIn.value = p.message || "";
       msgIn.placeholder = "Christmas wish message";
-      msgIn.addEventListener("input", async () => {
+      msgIn.addEventListener("input", () => {
         participants[idx].message = msgIn.value;
-        await saveParticipants();
+        scheduleSaveParticipants();
       });
 
       const rowActions = document.createElement("div");
@@ -598,14 +618,19 @@
       fileIn.hidden = true;
       fileIn.addEventListener("change", async () => {
         const file = fileIn.files && fileIn.files[0];
+        fileIn.value = "";
         if (!file) return;
-        const dataUrl = await resizeImageFile(file);
-        participants[idx].photo = dataUrl;
-        avatar.src = dataUrl;
-        uploadLabel.textContent = "Change Photo";
-        world.setParticipants(participants, shuffleOrder);
-        await saveParticipants();
-        showToast(`Photo updated for ${participants[idx].name}`);
+        try {
+          const dataUrl = await resizeImageFile(file);
+          participants[idx].photo = dataUrl;
+          avatar.src = dataUrl;
+          uploadLabel.textContent = "Change Photo";
+          world.setParticipants(participants, shuffleOrder);
+          await saveParticipants();
+          showToast(`Photo updated for ${participants[idx].name}`);
+        } catch {
+          showToast("Could not read that image file. Please try another.");
+        }
       });
       uploadLabel.appendChild(fileIn);
 
@@ -625,6 +650,7 @@
         world.setRevealedIds(revealedIds);
         updateCounters();
         renderManageList();
+        bulkNamesTextarea.value = participants.map((m) => m.name).join("\n");
         await saveParticipants();
         await saveEventState();
         showToast(`Removed ${removed.name} (Total: ${participants.length})`);
@@ -692,17 +718,20 @@
     setMemberCount(val);
   });
 
+  function closeManageModal() {
+    manageModal.classList.add("hidden");
+    if (saveParticipantsTimer) saveParticipants();
+  }
+
   document.getElementById("manageBtn").addEventListener("click", () => {
     renderManageList();
     bulkNamesTextarea.value = participants.map((p) => p.name).join("\n");
     manageModal.classList.remove("hidden");
   });
-  document.getElementById("closeManageBtn").addEventListener("click", () => {
-    manageModal.classList.add("hidden");
-  });
+  document.getElementById("closeManageBtn").addEventListener("click", closeManageModal);
   manageSearch.addEventListener("input", renderManageList);
   manageModal.addEventListener("click", (e) => {
-    if (e.target === manageModal) manageModal.classList.add("hidden");
+    if (e.target === manageModal) closeManageModal();
   });
 
   // Bulk Photo Dropzone
@@ -711,17 +740,22 @@
 
   async function handleBulkFiles(fileList) {
     const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
-    if (!files.length) return;
+    if (!files.length) {
+      showToast("Please select image files (JPG, PNG, WebP).");
+      return;
+    }
 
     files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
     let nextSequentialIdx = 0;
     let updatedCount = 0;
+    let failedCount = 0;
+    const usedIndices = new Set();
 
     for (const file of files) {
       if (updatedCount >= participants.length) break;
       const base = file.name.replace(/\.[^/.]+$/, "");
-      const numMatch = base.match(/^(\d{1,2})[\s_.-]*(.*)$/);
+      const numMatch = base.match(/^(\d{1,3})[\s_.-]*(.*)$/);
 
       let targetIdx = -1;
       let parsedName = "";
@@ -737,24 +771,33 @@
       }
 
       if (targetIdx === -1) {
+        while (usedIndices.has(nextSequentialIdx) && nextSequentialIdx < participants.length) {
+          nextSequentialIdx++;
+        }
         targetIdx = nextSequentialIdx++;
       }
       if (targetIdx >= participants.length) continue;
 
-      const dataUrl = await resizeImageFile(file);
-      participants[targetIdx].photo = dataUrl;
-      if (parsedName && parsedName.length >= 2) {
-        participants[targetIdx].name = parsedName;
+      try {
+        const dataUrl = await resizeImageFile(file);
+        usedIndices.add(targetIdx);
+        participants[targetIdx].photo = dataUrl;
+        if (parsedName && parsedName.length >= 2) {
+          participants[targetIdx].name = parsedName;
+        }
+        updatedCount++;
+      } catch {
+        failedCount++;
       }
-      updatedCount++;
     }
 
+    bulkPhotoInput.value = "";
     world.setParticipants(participants, shuffleOrder);
     await saveParticipants();
     renderManageList();
     bulkNamesTextarea.value = participants.map((p) => p.name).join("\n");
 
-    bulkPhotoStatus.textContent = `Successfully imported ${updatedCount} photo(s) into the 65-person roster!`;
+    bulkPhotoStatus.textContent = `Successfully imported ${updatedCount} photo(s) into the ${participants.length}-person roster${failedCount ? ` (${failedCount} skipped)` : ""}!`;
     bulkPhotoStatus.classList.remove("hidden");
     showToast(`Imported ${updatedCount} photo(s)!`);
   }
@@ -817,6 +860,7 @@
 
   // Export participants.js
   document.getElementById("exportJsBtn").addEventListener("click", () => {
+    if (saveParticipantsTimer) saveParticipants();
     const content = `window.BCOPZ_CONFIG = ${JSON.stringify(cfg, null, 2)};\n\nwindow.BCOPZ_PARTICIPANTS = ${JSON.stringify(participants, null, 2)};\n`;
     const blob = new Blob([content], { type: "application/javascript" });
     const url = URL.createObjectURL(blob);
@@ -824,12 +868,18 @@
     a.href = url;
     a.download = "participants.js";
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast("Downloaded participants.js!");
   });
 
   // Restore Default Sample 65
   document.getElementById("restoreDefaultBtn").addEventListener("click", async () => {
+    if (saveParticipantsTimer) {
+      clearTimeout(saveParticipantsTimer);
+      saveParticipantsTimer = null;
+    }
+    revealPending = false;
+    world.highlightedSantaId = null;
     participants = defaultList.map((p) => ({ ...p }));
     shuffleOrder = participants.map((p) => p.id);
     revealedIds.clear();
@@ -840,7 +890,7 @@
     updateCounters();
     renderManageList();
     bulkNamesTextarea.value = participants.map((p) => p.name).join("\n");
-    showToast("Restored 65 sample participants!");
+    showToast(`Restored ${participants.length} sample participants!`);
   });
 
   // Keyboard shortcuts
@@ -848,7 +898,7 @@
     if (e.key === "Escape") {
       closeRevealModal();
       rosterModal.classList.add("hidden");
-      manageModal.classList.add("hidden");
+      closeManageModal();
       resetModal.classList.add("hidden");
       themePopover.classList.add("hidden");
     }
@@ -856,6 +906,7 @@
 
   function applyRemoteState(key, val) {
     if (key === "participants" && Array.isArray(val) && val.length > 0) {
+      if (manageList.contains(document.activeElement)) return;
       participants = val;
       const validIds = new Set(participants.map((p) => p.id));
       shuffleOrder = shuffleOrder.filter((id) => validIds.has(id));
@@ -864,7 +915,10 @@
       });
       world.setParticipants(participants, shuffleOrder);
       updateCounters();
-      if (!manageModal.classList.contains("hidden")) renderManageList();
+      if (!manageModal.classList.contains("hidden")) {
+        renderManageList();
+        bulkNamesTextarea.value = participants.map((p) => p.name).join("\n");
+      }
       if (!rosterModal.classList.contains("hidden")) renderRoster();
     } else if (key === "event_state" && val && typeof val === "object") {
       if (Array.isArray(val.revealedIds)) {
@@ -899,6 +953,7 @@
     window.BcopzStorage.get("participants"),
     window.BcopzStorage.get("event_state")
   ]).then(([remoteParticipants, remoteState]) => {
+    if (hasLocalMutation) return;
     if (remoteParticipants) applyRemoteState("participants", remoteParticipants);
     if (remoteState) applyRemoteState("event_state", remoteState);
   }).catch(() => {});

@@ -86,10 +86,30 @@ window.BcopzStorage = (function () {
   }
 
   const lastUpdated = { participants: null, event_state: null };
-  let isWriting = false;
+  const writeChains = { participants: Promise.resolve(), event_state: Promise.resolve() };
+  let writeDepth = 0;
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      return await fetch(url, controller ? { ...options, signal: controller.signal } : options);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function isNewerTimestamp(remoteTs, localTs) {
+    if (!remoteTs) return false;
+    if (!localTs) return true;
+    const r = Date.parse(remoteTs);
+    const l = Date.parse(localTs);
+    if (Number.isFinite(r) && Number.isFinite(l)) return r > l;
+    return remoteTs !== localTs;
+  }
 
   async function remoteGet(key) {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `${SUPABASE_URL}/rest/v1/${TABLE}?key=eq.${encodeURIComponent(key)}&select=value,updated_at`,
       {
         headers: {
@@ -107,42 +127,59 @@ window.BcopzStorage = (function () {
   }
 
   async function remoteSet(key, value) {
-    isWriting = true;
-    const now = new Date().toISOString();
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?on_conflict=key`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates,return=minimal",
-        },
-        body: JSON.stringify({
-          key,
-          value,
-          updated_at: now,
-        }),
-      });
-      if (!res.ok) throw new Error(`Supabase SET failed: ${res.status}`);
-      lastUpdated[key] = now;
-      return true;
-    } finally {
-      isWriting = false;
-    }
+    const run = async () => {
+      writeDepth++;
+      const now = new Date().toISOString();
+      try {
+        const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?on_conflict=key`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_KEY,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=representation",
+          },
+          body: JSON.stringify({
+            key,
+            value,
+            updated_at: now,
+          }),
+        });
+        if (!res.ok) throw new Error(`Supabase SET failed: ${res.status}`);
+        try {
+          const rows = await res.json();
+          lastUpdated[key] = (Array.isArray(rows) && rows[0]?.updated_at) || now;
+        } catch {
+          lastUpdated[key] = now;
+        }
+        return true;
+      } finally {
+        writeDepth = Math.max(0, writeDepth - 1);
+      }
+    };
+    const prev = writeChains[key] || Promise.resolve();
+    const next = prev.catch(() => {}).then(run);
+    writeChains[key] = next;
+    return next;
   }
 
   async function remoteRemove(key) {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${TABLE}?key=eq.${encodeURIComponent(key)}`,
-      {
-        method: "DELETE",
-        headers: {
-          apikey: SUPABASE_KEY,
-        },
-      }
-    );
-    if (!res.ok) throw new Error(`Supabase DELETE failed: ${res.status}`);
-    return true;
+    writeDepth++;
+    try {
+      const res = await fetchWithTimeout(
+        `${SUPABASE_URL}/rest/v1/${TABLE}?key=eq.${encodeURIComponent(key)}`,
+        {
+          method: "DELETE",
+          headers: {
+            apikey: SUPABASE_KEY,
+          },
+        }
+      );
+      if (!res.ok) throw new Error(`Supabase DELETE failed: ${res.status}`);
+      lastUpdated[key] = null;
+      return true;
+    } finally {
+      writeDepth = Math.max(0, writeDepth - 1);
+    }
   }
 
   async function get(key) {
@@ -182,17 +219,18 @@ window.BcopzStorage = (function () {
 
   function startSync(onRemoteUpdate, intervalMs = 5000) {
     return setInterval(async () => {
-      if (isWriting || document.visibilityState !== "visible") return;
+      if (writeDepth > 0 || document.visibilityState !== "visible") return;
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=key,updated_at`, {
+        const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?select=key,updated_at`, {
           headers: { apikey: SUPABASE_KEY },
         });
         if (!res.ok) return;
         const rows = await res.json();
         for (const row of rows) {
-          if (row.updated_at && row.updated_at !== lastUpdated[row.key]) {
+          if (writeDepth > 0) return;
+          if (isNewerTimestamp(row.updated_at, lastUpdated[row.key])) {
             const val = await remoteGet(row.key);
-            if (val !== undefined) {
+            if (val !== undefined && writeDepth === 0) {
               await localSet(row.key, val);
               onRemoteUpdate(row.key, val);
             }

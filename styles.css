@@ -1039,6 +1039,7 @@ body[data-theme="crimson"] .panel-card {
   align-items: flex-start;
   padding-right: 40px;
   margin-bottom: 14px;
+  flex-shrink: 0;
 }
 
 .panel-header h2 {
@@ -1059,6 +1060,7 @@ body[data-theme="crimson"] .panel-card {
   gap: 12px;
   align-items: center;
   margin-bottom: 14px;
+  flex-shrink: 0;
 }
 
 .panel-controls .text-input {
@@ -1087,6 +1089,8 @@ body[data-theme="crimson"] .panel-card {
   grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
   gap: 10px;
   padding-right: 4px;
+  flex: 1;
+  min-height: 0;
 }
 
 .roster-item {
@@ -1147,6 +1151,7 @@ body[data-theme="crimson"] .panel-card {
   padding-bottom: 10px;
   margin-bottom: 14px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .tab-btn {
@@ -1176,6 +1181,7 @@ body[data-theme="crimson"] .panel-card {
 
 .tab-panel.active {
   display: flex;
+  flex: 1;
 }
 
 .manage-list {
@@ -1184,6 +1190,8 @@ body[data-theme="crimson"] .panel-card {
   flex-direction: column;
   gap: 8px;
   padding-right: 4px;
+  flex: 1;
+  min-height: 0;
 }
 
 .manage-row {
@@ -1234,6 +1242,8 @@ body[data-theme="crimson"] .panel-card {
   grid-template-columns: 1fr 1fr;
   gap: 16px;
   overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .bulk-box {
@@ -1297,6 +1307,8 @@ body[data-theme="crimson"] .panel-card {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
   overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .control-card {
