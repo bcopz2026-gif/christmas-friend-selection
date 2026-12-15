@@ -30,10 +30,14 @@
   // Apply config text to UI
   document.getElementById("deptPill").innerHTML =
     `${cfg.department || "DEPARTMENT OF COMMERCE"} • ${cfg.course || "B.COM BANKING AND INSURANCE"} • <span class="bcopz-badge">${cfg.batchName || "BCOPZ"}</span>`;
+  const brandDeptSub = document.getElementById("brandDeptSub");
+  const brandCourseSub = document.getElementById("brandCourseSub");
+  if (brandDeptSub && cfg.department) brandDeptSub.textContent = cfg.department.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase());
+  if (brandCourseSub && cfg.course) brandCourseSub.textContent = cfg.course.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase());
   document.getElementById("cornerNote").textContent =
     cfg.cornerNote || "Let's make this Christmas more special together ♡";
   document.getElementById("heroTagline").textContent =
-    `✦ ${cfg.subtitle || "Tap a Santa to discover our Christmas Friend!"} ✦`;
+    "Find your perfect Christmas friend!";
 
   // DOM Elements
   const canvas = document.getElementById("worldCanvas");
@@ -106,21 +110,18 @@
       openRevealForSanta(santa);
     },
     onPropInteract: (propId) => {
-      if (propId === "tree") {
+      if (propId === "citadel") {
         window.FestiveAudio.playTreeSparkle();
-        showToast("✨ The Christmas Tree sparkles with festive magic!");
-      } else if (propId === "church") {
+        showToast("💎 The Crystal Citadel resonates with celestial light!");
+      } else if (propId === "pavilion") {
         window.FestiveAudio.playChurchBells();
-        showToast("🔔 Church bells chime peace and joy!");
-      } else if (propId === "snowman") {
+        showToast("🏛 Welcome to the BCOPZ Santa Town Pavilion!");
+      } else if (propId === "garden") {
         window.FestiveAudio.playSnowmanPop();
-        showToast("⛄ Happy Christmas from Snowy!");
-      } else if (propId === "moon" || propId === "sky") {
+        showToast("🌸 Sky Garden blossoms shimmer in the twilight!");
+      } else if (propId === "islands" || propId === "sky") {
         window.FestiveAudio.playShootingStar();
-        if (propId === "moon") showToast("🌠 Make a Christmas wish!");
-      } else if (propId === "bcopz") {
-        window.FestiveAudio.playTreeSparkle();
-        showToast("🎄 Merry Christmas BCOPZ • Spread Love & Share Happiness!");
+        if (propId === "islands") showToast("✨ Wishes launch across the Magic Islands!");
       }
     }
   });
@@ -271,6 +272,26 @@
     showToast(playing ? "Festive music box playing" : "Music paused");
   });
 
+  const sfxBtn = document.getElementById("sfxBtn");
+  let sfxOn = true;
+  if (sfxBtn) {
+    sfxBtn.addEventListener("click", () => {
+      sfxOn = !sfxOn;
+      window.FestiveAudio.setSfxEnabled(sfxOn);
+      sfxBtn.classList.toggle("is-sfx-on", sfxOn);
+      sfxBtn.classList.toggle("is-muted", !sfxOn);
+      showToast(sfxOn ? "Sound effects enabled" : "Sound effects muted");
+    });
+  }
+
+  document.querySelectorAll(".landmark-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".landmark-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      world.flyToLandmark(btn.dataset.landmark);
+    });
+  });
+
   document.getElementById("randomPickBtn").addEventListener("click", () => {
     const unrevealedSantas = world.santas.filter((s) => !revealedIds.has(s.participantId));
     if (unrevealedSantas.length === 0) {
@@ -398,7 +419,7 @@
         img.src =
           "data:image/svg+xml;utf8," +
           encodeURIComponent(
-            `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><rect width='60' height='60' fill='#182c52'/><text x='30' y='38' font-size='28' text-anchor='middle'>🎅</text></svg>`
+            `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><rect width='60' height='60' fill='#132552'/><text x='30' y='38' font-size='28' text-anchor='middle'>🎅</text></svg>`
           );
       }
 

@@ -1,4 +1,4 @@
-// Real-time 3D village. Same public API as the original 2D WorldEngine, so app.js keeps working.
+// Real-time Futuristic Celestial Sky-Citadel 3D village. Same public API as WorldEngine so app.js keeps working.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -10,35 +10,31 @@ import { createSantaMeshes, MAX } from "./santas.js";
 import * as S from "./scenery.js";
 
 const THEMES = {
-  classic:     { top: "#030816", mid: "#0a1b3d", low: "#243b66", fog: "#152544", hemi: "#adc2eb", moon: "#ffe6b8", a: "#38d9a9", b: "#3298db", bloom: 0.34, aurora: 0.38, orn: ["#e11d2e", "#ffc93c", "#e11d2e", "#f4f4f4"] },
-  candlelight: { top: "#12050a", mid: "#3a1512", low: "#8a4526", fog: "#3d2019", hemi: "#ffc99a", moon: "#ffd2a0", a: "#ffb347", b: "#ff6f91", bloom: 0.55, aurora: 0.32, orn: ["#ffb000", "#ff5a1f", "#ffe599", "#c1121f"] },
-  frost:       { top: "#01101b", mid: "#07334d", low: "#2a86a8", fog: "#14465e", hemi: "#a9ecff", moon: "#d5f6ff", a: "#43f5b0", b: "#38d9ff", bloom: 0.5, aurora: 1.15, orn: ["#67e8f9", "#ffffff", "#38bdf8", "#fde68a"] },
-  crimson:     { top: "#14030b", mid: "#40091c", low: "#8c2a3c", fog: "#3f1422", hemi: "#ffb3c1", moon: "#ffd9c2", a: "#ff6b81", b: "#ffc14d", bloom: 0.5, aurora: 0.5, orn: ["#ef233c", "#ffd166", "#d90429", "#ffb703"] }
+  classic:     { top: "#050c24", mid: "#223670", low: "#9e81b4", horizon: "#f3b884", fog: "#5c6696", hemi: "#d6e4ff", groundHemi: "#5b5575", sun: "#ffe0b5", a: "#78d9ff", b: "#ffd478", bloom: 0.34, aurora: 0.25 },
+  candlelight: { top: "#10081c", mid: "#3b1c44", low: "#b85d4c", horizon: "#f7b267", fog: "#664056", hemi: "#ffe0c2", groundHemi: "#543242", sun: "#ffd59e", a: "#ffb347", b: "#ff789e", bloom: 0.38, aurora: 0.22 },
+  frost:       { top: "#020e1f", mid: "#0a3358", low: "#3e92c2", horizon: "#9be4ff", fog: "#2a5d7c", hemi: "#ccf4ff", groundHemi: "#2e4d66", sun: "#e2f9ff", a: "#4ef7c0", b: "#47d9ff", bloom: 0.36, aurora: 0.85 },
+  crimson:     { top: "#140414", mid: "#42102c", low: "#a63858", horizon: "#f28482", fog: "#5c263e", hemi: "#ffd0dc", groundHemi: "#4d2234", sun: "#ffd8cc", a: "#ff758f", b: "#ffd166", bloom: 0.35, aurora: 0.3 }
 };
 const rand = (a, b) => a + Math.random() * (b - a);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-const TiltShift = {
-  uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2() } },
+const ClarityPass = {
+  uniforms: { tDiffuse: { value: null } },
   vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 v;
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 v;
     void main(){
-      float k = max(smoothstep(.80,1.,v.y), smoothstep(.14,0.,v.y)) * 0.85;
-      vec4 c = texture2D(tDiffuse,v)*2.;
-      for(int i=0;i<8;i++){ float a=float(i)*.785398; c+=texture2D(tDiffuse, v+vec2(cos(a),sin(a))*px*k); }
-      c/=10.;
-      c.rgb *= 1. - .28*smoothstep(.45,.85,distance(v,vec2(.5)));
-      gl_FragColor=c;
+      vec4 c = texture2D(tDiffuse, v);
+      c.rgb *= 1. - 0.11 * smoothstep(0.54, 0.96, distance(v, vec2(0.5)));
+      gl_FragColor = c;
     }`
 };
 
 const CleanPixels = {
   uniforms: { tDiffuse: { value: null } },
-  vertexShader: TiltShift.vertexShader,
+  vertexShader: ClarityPass.vertexShader,
   fragmentShader: "uniform sampler2D tDiffuse; varying vec2 v; void main(){ vec4 c=texture2D(tDiffuse,v); bvec3 ok=lessThan(abs(c.rgb),vec3(6e4)); gl_FragColor=vec4(all(ok)?max(c.rgb,0.):vec3(0.),1.); }"
 };
 
-// A fixed pool of glowing particles for bursts, smoke, trails and fireworks.
 class Particles {
   constructor(scene, max, blending) {
     this.max = max; this.next = 0;
@@ -104,13 +100,13 @@ class WorldEngine {
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     } catch {
       this.renderer = null;
-      this.layer.innerHTML = '<p class="no-webgl">3D graphics are not available in this browser. You can still use “Surprise Pick” and the roster.</p>';
+      this.layer.innerHTML = '<p class="no-webgl">3D graphics are not available in this browser. You can still use “Random Pick” and the roster.</p>';
       return;
     }
     const coarse = matchMedia("(pointer: coarse)").matches;
     this.quality = coarse ? 1 : 2;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.98;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -124,14 +120,32 @@ class WorldEngine {
 
   _buildScene() {
     const scene = (this.scene = new THREE.Scene());
-    scene.fog = new THREE.FogExp2("#1a2e55", 0.0125);
-    this.uni = { time: { value: 0 }, top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, strength: { value: 0.6 }, scale: { value: 1 } };
+    scene.fog = new THREE.FogExp2("#5c6696", 0.0068);
+    this.uni = { time: { value: 0 }, top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, strength: { value: 0.25 }, scale: { value: 1 } };
     const u = this.uni;
 
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(190, 36, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
       vertexShader: "varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-      fragmentShader: "uniform vec3 top,mid,low,horizon; varying vec3 p; void main(){ float h=normalize(p).y; vec3 c=mix(low,mid,smoothstep(-.02,.13,h)); c=mix(c,top,smoothstep(.12,.55,h)); c=mix(horizon,c,smoothstep(-.03,.07,h)); gl_FragColor=vec4(c,1.); }"
+      fragmentShader: `uniform vec3 top,mid,low,horizon; uniform float time; varying vec3 p;
+        void main(){
+          vec3 d = normalize(p);
+          float h = d.y;
+          vec3 c = mix(horizon, low, smoothstep(-0.02, 0.12, h));
+          c = mix(c, mid, smoothstep(0.10, 0.30, h));
+          c = mix(c, top, smoothstep(0.26, 0.62, h));
+          // Right-horizon golden sunrise/sunset glow behind Sky Garden
+          float sunGlow = pow(max(0.0, dot(normalize(vec3(d.x, max(0.0, d.y), d.z)), normalize(vec3(0.55, 0.06, -0.82)))), 4.0);
+          c = mix(c, horizon * 1.18, sunGlow * 0.55);
+          // Soft ethereal twilight clouds
+          float ang = atan(d.x, -d.z);
+          float w1 = sin(ang * 4.2 + time * 0.018 + d.y * 11.0) * 0.5 + 0.5;
+          float w2 = sin(ang * 8.5 - time * 0.012 + d.y * 20.0 + 1.1) * 0.5 + 0.5;
+          float cloudMask = smoothstep(0.01, 0.14, h) * smoothstep(0.35, 0.08, h) * (w1 * 0.6 + w2 * 0.4);
+          vec3 cloudCol = mix(low * 1.18, horizon * 1.06, smoothstep(0.26, 0.04, h));
+          c = mix(c, cloudCol, cloudMask * 0.44);
+          gl_FragColor = vec4(c, 1.);
+        }`
     }));
     scene.add(this.sky);
 
@@ -142,7 +156,7 @@ class WorldEngine {
         vertexShader: "uniform float time,seed; varying vec2 v; void main(){ v=uv; vec3 p=position; p.y+=sin(p.x*.045+time*.25+seed)*7.; p.z+=cos(p.x*.07+time*.18+seed)*9.; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }",
         fragmentShader: "uniform float time,seed,strength; uniform vec3 a,b; varying vec2 v; void main(){ float ray=.55+.45*sin(v.x*90.+sin(v.x*23.+time*.4+seed)*4.); float f=smoothstep(0.,.18,v.y)*pow(max(0.,1.-v.y),1.6)*smoothstep(0.,.2,v.x)*smoothstep(1.,.8,v.x); gl_FragColor=vec4(mix(a,b,v.y+.3*sin(v.x*6.+seed)),f*ray*strength*.55); }"
       }));
-      ribbon.position.set((i - 1) * 25, 24 + i * 6, -120 - i * 8);
+      ribbon.position.set((i - 1) * 25, 25 + i * 6, -124 - i * 8);
       scene.add(ribbon);
     }
 
@@ -156,60 +170,58 @@ class WorldEngine {
       p.frustumCulled = false; scene.add(p);
       return p;
     };
-    points(1400, () => { const a = rand(0, 6.283), y = Math.pow(Math.random(), 1.4) * 0.9 + 0.03, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(165); },
+    points(1600, () => { const a = rand(0, 6.283), y = Math.pow(Math.random(), 1.15) * 0.9 + 0.08, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(170); },
       new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: u,
-        vertexShader: "attribute float seed; uniform float time,scale; varying float a; void main(){ a=.45+.55*sin(time*(1.+seed*3.)+seed*40.); gl_PointSize=(1.2+seed*seed*3.)*scale; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-        fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(1.,.96,.86,a*smoothstep(.5,.1,d)); }"
+        vertexShader: "attribute float seed; uniform float time,scale; varying float a; void main(){ a=.42+.58*sin(time*(1.+seed*3.)+seed*40.); gl_PointSize=(1.1+seed*seed*2.8)*scale; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+        fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(.95,.97,1.,a*smoothstep(.5,.1,d)); }"
       }));
 
-    // Three depths of snow, animated entirely on the GPU.
-    this.snow = [[1700, 0.07, 0.75], [700, 0.13, 1.1], [180, 0.26, 1.5]].map(([count, size, speed]) =>
+    // Floating celestial stardust & soft snow sparkles
+    this.snow = [[1200, 0.055, 0.55], [550, 0.095, 0.85], [140, 0.18, 1.1]].map(([count, size, speed]) =>
       points(count, () => V(rand(-28, 28), rand(0, 20), rand(-18, 26)), new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, uniforms: { time: u.time, scale: u.scale, size: { value: size }, speed: { value: speed } },
-        vertexShader: "attribute float seed; uniform float time,scale,size,speed; varying float a; void main(){ vec3 p=position; p.y=mod(p.y-time*speed*(.7+seed*.6),20.); p.x+=sin(time*.8+seed*30.)*.6; p.z+=cos(time*.6+seed*17.)*.4; vec4 m=modelViewMatrix*vec4(p,1.); a=.45+.5*seed; gl_PointSize=size*scale*700./-m.z; gl_Position=projectionMatrix*m; }",
-        fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(.93,.96,1.,a*smoothstep(.5,.15,d)); }"
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: u.time, scale: u.scale, size: { value: size }, speed: { value: speed } },
+        vertexShader: "attribute float seed; uniform float time,scale,size,speed; varying float a; varying vec3 col; void main(){ vec3 p=position; p.y=mod(p.y-time*speed*(.6+seed*.5),20.); p.x+=sin(time*.7+seed*30.)*.55; p.z+=cos(time*.5+seed*17.)*.4; vec4 m=modelViewMatrix*vec4(p,1.); a=.38+.52*seed; col=mix(vec3(0.85,0.94,1.0), vec3(1.0,0.88,0.62), step(0.6, seed)); gl_PointSize=size*scale*700./-m.z; gl_Position=projectionMatrix*m; }",
+        fragmentShader: "varying float a; varying vec3 col; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(col,a*smoothstep(.5,.12,d)); }"
       })));
 
-    const moonMap = S.canvasTexture(256, 256, (c) => {
-      c.fillStyle = "#fff4d2"; c.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(170,150,120,${S.rnd(0.05, 0.22)})`; c.beginPath(); c.arc(S.rnd(0, 256), S.rnd(0, 256), S.rnd(4, 26), 0, 7); c.fill(); }
-    });
-    this.moon = new THREE.Mesh(new THREE.SphereGeometry(4.6, 32, 24), new THREE.MeshBasicMaterial({ map: moonMap, color: new THREE.Color(1.25, 1.2, 1.1), fog: false }));
-    scene.add(this.moon);
-    this.moonHalo = S.halo(scene, "#ffeeb8", 19, 0, 0, 0, 0.36);
-
     this.sleigh = S.sleigh();
-    this.sleigh.group.scale.setScalar(1.05);
+    this.sleigh.group.scale.setScalar(0.95);
     scene.add(this.sleigh.group);
 
-    this.hemi = new THREE.HemisphereLight("#8fb0ff", "#2a2230", 1.15);
-    this.sun = new THREE.DirectionalLight("#b8ccff", 1.7);
-    this.sun.position.set(-14, 26, 16);
+    this.hemi = new THREE.HemisphereLight("#d6e4ff", "#5b5575", 1.45);
+    this.sun = new THREE.DirectionalLight("#ffe0b5", 1.8);
+    this.sun.position.set(16, 22, 18);
     this.sun.castShadow = true;
     Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 24, bottom: -20, near: 1, far: 80 });
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.03;
-    this.sun.shadow.radius = 3;
-    const fill = new THREE.DirectionalLight("#ffd3a0", 0.65);
-    fill.position.set(8, 9, 24);
-    scene.add(this.hemi, this.sun, fill);
+    this.sun.shadow.bias = -0.00035;
+    this.sun.shadow.normalBias = 0.025;
+    this.sun.shadow.radius = 4;
+    const rim = new THREE.DirectionalLight("#88d4ff", 0.9);
+    rim.position.set(-10, 14, -24);
+    const fill = new THREE.DirectionalLight("#fff0de", 0.85);
+    fill.position.set(-4, 9, 26);
+    scene.add(this.hemi, this.sun, rim, fill);
 
     const floor = S.ground();
-    scene.add(floor.group, S.forest());
-    this.tree = S.christmasTree();
-    this.church = S.church();
-    this.snowman = S.snowman();
-    this.sign = S.signpost();
-    this.gifts = S.gifts();
-    this.emblem = S.emblem();
+    scene.add(floor.group, S.mountains());
+    // Soft atmospheric horizon cloud banks
+    for (let i = 0; i < 28; i++) {
+      const a = -Math.PI * 0.88 + (i / 27) * Math.PI * 0.76;
+      const dist = rand(42, 72);
+      const col = i % 3 === 0 ? "#f2c3a4" : i % 2 === 0 ? "#c3afd8" : "#99a9dc";
+      const sp = S.halo(scene, col, rand(18, 32), Math.cos(a) * dist, rand(-1.5, 4.5), Math.sin(a) * dist - 14, 0.28);
+      sp.scale.y *= 0.42;
+    }
+    this.citadel = S.citadel();
+    this.pavilion = S.pavilion();
+    this.skyGarden = S.skyGarden();
+    this.islands = S.floatingIslands();
     this.lamps = [0, 1, 2, 3].map(() => S.streetLamp());
-    scene.add(this.tree.group, this.church.group, this.snowman.group, this.sign, this.gifts.group, this.emblem, ...this.lamps);
-    S.mergeStatic(this.church.group); S.mergeStatic(this.sign); S.mergeStatic(this.emblem); this.lamps.forEach((l) => S.mergeStatic(l));
-    S.mergeStatic(this.gifts.group, [this.gifts.flame]);
-    S.mergeStatic(this.snowman.group, [this.snowman.head]);
-    this.lampLights = [0, 1].map(() => { const l = new THREE.PointLight("#ffb45c", 18, 12, 1.8); scene.add(l); return l; });
-    this.fences = new THREE.Group(); scene.add(this.fences);
+    scene.add(this.citadel.group, this.pavilion.group, this.skyGarden.group, this.islands.group, ...this.lamps);
+    S.mergeStatic(this.pavilion.group);
+    this.lamps.forEach((l) => S.mergeStatic(l));
+    this.lampLights = [0, 1].map(() => { const l = new THREE.PointLight("#ffc468", 22, 16, 1.6); scene.add(l); return l; });
 
     this.actors = createSantaMeshes(scene);
     const flatPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -217,20 +229,34 @@ class WorldEngine {
       const m = new THREE.InstancedMesh(flatPlane, new THREE.MeshBasicMaterial({ map, color, opacity, transparent: true, depthWrite: false }), max);
       m.frustumCulled = false; m.count = 0; scene.add(m); return m;
     };
-    this.contact = decal("#000000", 0.62, MAX);
-    this.prints = decal("#1b2846", 0.3, 260);
+    this.contact = decal("#121630", 0.48, MAX);
+    this.prints = decal("#4c5c88", 0.14, 260);
     this.printList = [];
-    const ringMap = S.canvasTexture(256, 256, (c) => {
-      c.strokeStyle = "#fff"; c.shadowColor = "#fff"; c.shadowBlur = 16;
-      c.lineWidth = 9; c.beginPath(); c.arc(128, 128, 92, 0, 7); c.stroke();
-      c.lineWidth = 3; c.setLineDash([14, 12]); c.beginPath(); c.arc(128, 128, 112, 0, 7); c.stroke();
+
+    // Holographic multi-ring futuristic golden target pedestal
+    const ringMap = S.canvasTexture(512, 512, (c) => {
+      const g = c.createRadialGradient(256, 256, 20, 256, 256, 240);
+      g.addColorStop(0, "rgba(255,240,180,0.65)");
+      g.addColorStop(0.55, "rgba(255,205,95,0.22)");
+      g.addColorStop(1, "rgba(255,200,80,0)");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 512, 512);
+      c.strokeStyle = "#ffffff";
+      c.shadowColor = "#ffe28a";
+      c.shadowBlur = 18;
+      c.lineWidth = 10;
+      c.beginPath(); c.arc(256, 256, 150, 0, Math.PI * 2); c.stroke();
+      c.lineWidth = 5;
+      c.beginPath(); c.arc(256, 256, 195, 0, Math.PI * 2); c.stroke();
+      c.lineWidth = 4;
+      c.setLineDash([22, 16]);
+      c.beginPath(); c.arc(256, 256, 224, 0, Math.PI * 2); c.stroke();
     });
     this.rings = decal("#ffffff", 1, MAX, ringMap);
     this.rings.material.blending = THREE.AdditiveBlending;
     this.rings.setColorAt(0, new THREE.Color());
 
     this.fx = new Particles(scene, 1800, THREE.AdditiveBlending);
-    this.smoke = new Particles(scene, 90, THREE.NormalBlending);
     this.rockets = [];
 
     this.ray = new THREE.Raycaster();
@@ -240,76 +266,63 @@ class WorldEngine {
       m.userData = { id, label }; scene.add(m); this.proxies.push(m); return m;
     };
     this.hit = {
-      tree: proxy("tree", "✨ Tap Tree to Sparkle!", new THREE.ConeGeometry(3.6, 10, 10)),
-      church: proxy("church", "🔔 Ring Church Bells!", new THREE.BoxGeometry(7, 9, 4)),
-      snowman: proxy("snowman", "⛄ Say Hi to Snowman!", new THREE.CylinderGeometry(1.1, 1.1, 4, 8)),
-      moon: proxy("moon", "🌠 Wish Upon the Moon!", new THREE.SphereGeometry(7, 8, 6)),
-      bcopz: proxy("bcopz", "🎄 Celebrate BCOPZ!", new THREE.BoxGeometry(6.4, 2, 1.5))
+      citadel: proxy("citadel", "💎 Tap Crystal Citadel!", new THREE.CylinderGeometry(4.5, 5.5, 13, 12)),
+      pavilion: proxy("pavilion", "🏛 Explore Santa Town Pavilion!", new THREE.BoxGeometry(9, 5, 9)),
+      garden: proxy("garden", "🌸 Visit Sky Garden Island!", new THREE.SphereGeometry(6, 10, 8)),
+      islands: proxy("islands", "✨ Wish Upon Magic Islands!", new THREE.BoxGeometry(20, 8, 10))
     };
   }
 
-  // Wide screens get a wide courtyard; phones get a narrow, deeper one.
   _layout(aspect) {
     const tall = aspect < 0.95;
-    const hw = tall ? 6.2 : Math.min(13, 6.5 + (aspect - 0.95) * 8);
-    const z1 = tall ? 14 : 9;
-    this.bounds = { hw, z0: -2.5, z1 };
-    this.moon.position.set(tall ? 9 : 15, tall ? 18 : 16, -72);
-    this.moonHalo.position.copy(this.moon.position).z -= 1;
-    this.hit.moon.position.copy(this.moon.position);
-    this.tree.group.position.set(0, 0, -7);
-    this.church.group.position.set(tall ? 6.2 : hw + 0.8, 0, tall ? -13 : -8);
-    this.church.group.scale.setScalar(tall ? 0.85 : 1);
-    this.snowman.group.position.set(hw - (tall ? 0.6 : -0.6), 0, tall ? -3.5 : 2);
-    this.snowman.group.rotation.y = -0.35;
-    this.sign.position.set(-(hw - (tall ? 1.1 : -0.3)), 0, tall ? -4.5 : -1);
-    this.sign.rotation.y = 0.28;
-    this.sign.scale.setScalar(tall ? 0.8 : 1);
-    this.gifts.group.position.set(-(hw - (tall ? 0.5 : 0.8)), 0, z1 - 0.6);
-    this.emblem.position.set(0, 0, z1 + (tall ? 1.9 : 2.1));
-    this.emblem.rotation.x = -0.15;
-    this.emblem.scale.setScalar(tall ? 0.75 : 1);
-    const spots = [[-hw * 0.6, -4.2], [hw * 0.6, -4.2], [-hw - 1.4, 6], [hw + 1.4, 7]];
+    const hw = tall ? 6.2 : Math.min(13.5, 6.8 + (aspect - 0.95) * 8);
+    const z1 = tall ? 13.5 : 9.2;
+    this.bounds = { hw, z0: -2.0, z1 };
+
+    this.citadel.group.position.set(0, 0, -10.8);
+    this.citadel.group.scale.setScalar(tall ? 0.85 : 1);
+    this.pavilion.group.position.set(tall ? -7.2 : -hw - 2.6, 0, tall ? -4 : -1.5);
+    this.pavilion.group.rotation.y = 0.35;
+    this.pavilion.group.scale.setScalar(tall ? 0.72 : 1);
+    this.skyGarden.group.position.set(tall ? 6.8 : hw + 3.4, tall ? 4.2 : 4.8, tall ? -7.5 : -4.2);
+    this.skyGarden.group.scale.setScalar(tall ? 0.72 : 1);
+
+    const spots = [[-hw * 0.62, -3.5], [hw * 0.62, -3.5], [-hw - 0.5, 6.2], [hw + 0.5, 6.2]];
     this.lamps.forEach((l, i) => l.position.set(spots[i][0], 0, spots[i][1]));
-    this.lampLights.forEach((l, i) => l.position.set(spots[i + 2][0], 3.4, spots[i + 2][1]));
-    this.fences.clear();
-    const len = Math.max(2, hw - 3.4);
-    for (const x of [-hw - 0.5, hw + 0.5 - len]) {
-      const f = S.mergeStatic(S.fence(len)); f.position.set(x, 0, z1 + 1.4); this.fences.add(f);
-    }
-    this.hit.tree.position.set(0, 5.5, -7);
-    this.hit.church.position.copy(this.church.group.position).add(V(0, 4, 1));
-    this.hit.snowman.position.copy(this.snowman.group.position).add(V(0, 2, 0));
-    this.hit.bcopz.position.copy(this.emblem.position).add(V(0, 0.9, 0));
+    this.lampLights.forEach((l, i) => l.position.set(spots[i + 2][0], 3.0, spots[i + 2][1]));
+
+    this.hit.citadel.position.set(0, 6.5, -10.8);
+    this.hit.pavilion.position.copy(this.pavilion.group.position).add(V(2, 2.2, 2));
+    this.hit.garden.position.copy(this.skyGarden.group.position).add(V(0, 2.5, 0));
+    this.hit.islands.position.set(-14, 14, -40);
 
     this.home = tall
       ? { pos: V(0, 14, 38), target: V(0, 5, 0), fov: 2 * THREE.MathUtils.radToDeg(Math.atan(8.6 / (39 * aspect))) }
-      : { pos: V(0, 9, 28.5), target: V(0, 4.1, -1), fov: Math.max(40, 2 * THREE.MathUtils.radToDeg(Math.atan(15 / (25 * aspect)))) };
+      : { pos: V(0, 9.2, 28.4), target: V(0, 4.3, -1.5), fov: Math.max(40, 2 * THREE.MathUtils.radToDeg(Math.atan(15 / (25 * aspect)))) };
     this.camera.fov = Math.min(68, this.home.fov);
     this.camera.updateProjectionMatrix();
     this.tall = tall;
   }
 
   _buildCamera() {
-    this.camera = new THREE.PerspectiveCamera(42, 1.6, 0.5, 400);
+    this.camera = new THREE.PerspectiveCamera(42, 1.6, 0.5, 420);
     const c = (this.controls = new OrbitControls(this.camera, this.canvas));
     c.enableDamping = true; c.dampingFactor = 0.08; c.rotateSpeed = 0.45; c.zoomToCursor = false;
-    c.minDistance = 9; c.maxDistance = 48;
-    c.minAzimuthAngle = -0.65; c.maxAzimuthAngle = 0.65;
-    c.minPolarAngle = 0.85; c.maxPolarAngle = 1.52;
+    c.minDistance = 8.5; c.maxDistance = 48;
+    c.minAzimuthAngle = -0.7; c.maxAzimuthAngle = 0.7;
+    c.minPolarAngle = 0.82; c.maxPolarAngle = 1.5;
     c.screenSpacePanning = true;
     c.addEventListener("start", () => (this.flight = null));
 
-    // Sky reflections for the metals and wet cobbles.
     const env = new THREE.Scene();
-    env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#26396a", side: THREE.BackSide })));
-    for (const [color, k, x, y, z, r] of [["#ffc56b", 6, 8, 6, 8, 2.5], ["#8fb4ff", 3, -10, 10, 2, 3], ["#ffd9a0", 4, -4, 2, -12, 2]]) {
+    env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide })));
+    for (const [color, k, x, y, z, r] of [["#ffd68a", 6, 8, 6, 8, 2.5], ["#7fe0ff", 4.5, -10, 10, 2, 3], ["#ffe4b8", 4.5, -4, 2, -12, 2]]) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
       m.position.set(x, y, z); env.add(m);
     }
     const pm = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pm.fromScene(env, 0.04).texture;
-    this.scene.environmentIntensity = 0.55;
+    this.scene.environmentIntensity = 0.85;
     pm.dispose();
   }
 
@@ -318,17 +331,16 @@ class WorldEngine {
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.composer.addPass(new ShaderPass(CleanPixels));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.62, 0.5, 0.92);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.45, 0.94);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
-    this.tilt = new ShaderPass(TiltShift);
-    this.composer.addPass(this.tilt);
+    this.clarity = new ShaderPass(ClarityPass);
+    this.composer.addPass(this.clarity);
   }
 
-  // 2 = full effects, 1 = lighter, 0 = bloom off and no shadows.
   _applyQuality() {
     const q = this.quality;
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, [1, 1.3, 1.75][q]);
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, [1, 1.5, 2][q]);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.composer.setPixelRatio(this.pixelRatio);
     this.sun.castShadow = q > 0;
@@ -337,7 +349,7 @@ class WorldEngine {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     }
-    this.tilt.enabled = q === 2;
+    this.clarity.enabled = q === 2;
     this.snow[0].visible = q > 0;
     this._resize();
   }
@@ -350,9 +362,22 @@ class WorldEngine {
     this._layout(w / h);
     this.width = w; this.height = h;
     this.uni.scale.value = (this.pixelRatio * h) / 900;
-    this.fx.material.uniforms.scale.value = this.smoke.material.uniforms.scale.value = (this.pixelRatio * h) / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
-    this.tilt.uniforms.px.value.set(1 / w, 1 / h);
+    this.fx.material.uniforms.scale.value = (this.pixelRatio * h) / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
     this.resetCamera(true);
+  }
+
+  flyToLandmark(id) {
+    if (!this.camera) return;
+    if (id === "plaza") return this.resetCamera();
+    if (id === "town") {
+      const target = this.pavilion.group.position.clone().add(V(3.2, 2.0, 2.5));
+      this.flight = { target, pos: target.clone().add(V(8.5, 3.8, 12.5)) };
+    } else if (id === "island") {
+      this.flight = { target: V(-4, 11.5, -24), pos: V(-2, 11.5, 16) };
+    } else if (id === "garden") {
+      const target = this.skyGarden.group.position.clone().add(V(-1.5, 2.2, 0));
+      this.flight = { target, pos: target.clone().add(V(-8.5, 3.2, 14.5)) };
+    }
   }
 
   setParticipants(participants, shuffleOrder) {
@@ -361,7 +386,7 @@ class WorldEngine {
     const total = Math.min(MAX, order.length);
     const { hw, z0, z1 } = this.bounds;
     const cols = Math.max(1, Math.ceil(Math.sqrt((total * hw * 2) / (z1 - z0)))), rows = Math.max(1, Math.ceil(total / cols));
-    const size = Math.max(0.74, Math.min(1.12, 1.12 - (total - 65) * 0.0028));
+    const size = Math.max(0.76, Math.min(1.16, 1.16 - (total - 65) * 0.0028));
     this.santas = order.slice(0, total).map((participantId, i) => {
       const s = this.santas[i] || {
         santaIndex: i + 1,
@@ -381,16 +406,13 @@ class WorldEngine {
     const t = THEMES[id];
     if (!t || !this.scene) return;
     this.themeId = id;
-    for (const k of ["top", "mid", "low", "a", "b"]) this.uni[k].value.set(t[k]);
+    for (const k of ["top", "mid", "low", "horizon", "a", "b"]) this.uni[k].value.set(t[k]);
     this.uni.strength.value = t.aurora;
     this.scene.fog.color.set(t.fog);
-    this.uni.horizon.value.set(t.fog);
     this.hemi.color.set(t.hemi);
-    this.sun.color.set(t.moon);
+    this.hemi.groundColor.set(t.groundHemi);
+    this.sun.color.set(t.sun);
     this.bloom.strength = this.bloomBase = t.bloom;
-    const c = new THREE.Color();
-    for (let i = 0; i < this.tree.ornaments.count; i++) this.tree.ornaments.setColorAt(i, c.set(t.orn[i % t.orn.length]));
-    this.tree.ornaments.instanceColor.needsUpdate = true;
   }
 
   setRevealedIds(ids) {
@@ -415,8 +437,8 @@ class WorldEngine {
     if (!this.fx) return;
     const at = this._chest(santa);
     this.fx.burst(at, "#ffd166", 90, 5, 0.34, 1.2);
-    this.fx.burst(at, "#fff6d0", 30, 8, 0.22, 0.7, 0);
-    this.fx.burst(at, "#dcebff", 45, 1.8, 0.75, 1.1, 0.5);
+    this.fx.burst(at, "#88e6ff", 40, 7, 0.24, 0.8, 0);
+    this.fx.burst(at, "#ffffff", 35, 2.0, 0.6, 1.0, 0.5);
     this.fx.emit(at, V(0, 0, 0), "#ffd98a", 4.5, 0.5);
   }
 
@@ -435,8 +457,8 @@ class WorldEngine {
     const s = this.santas.find((i) => i.santaIndex === santaIndex);
     if (!s || !this.camera) return;
     s.pauseTimer = 4;
-    this.fx.burst(this._chest(s, 1.4), "#8dffc4", 30, 2, 0.24, 1);
-    this._flyTo(this._chest(s), 15);
+    this.fx.burst(this._chest(s, 1.4), "#ffd166", 35, 2.4, 0.26, 1);
+    this._flyTo(this._chest(s), 14);
   }
 
   _flyTo(target, distance) {
@@ -458,7 +480,7 @@ class WorldEngine {
   adjustZoom(delta) {
     if (!this.camera) return;
     const offset = this.camera.position.clone().sub(this.controls.target);
-    const d = THREE.MathUtils.clamp(offset.length() * (1 - delta), 9, 48);
+    const d = THREE.MathUtils.clamp(offset.length() * (1 - delta), 8.5, 48);
     this.flight = { target: this.controls.target.clone(), pos: this.controls.target.clone().add(offset.setLength(d)) };
   }
 
@@ -492,23 +514,21 @@ class WorldEngine {
 
   _interact(prop) {
     const id = prop.userData.id;
-    if (id === "tree") {
+    if (id === "citadel") {
       this.timers.tree = 3.2;
-      this.fx.burst(V(0, 10, -7), "#fff0a8", 90, 6, 0.4, 1.6);
-      for (let i = 0; i < 90; i++) { const a = rand(0, 6.283), h = rand(1.5, 9); this.fx.emit(V(Math.cos(a) * (3.8 - h * 0.34), h, -7 + Math.sin(a) * (3.8 - h * 0.34)), V(0, rand(0.3, 1.4), 0), "#ffcc55", rand(0.2, 0.45), rand(1, 2.6)); }
-    } else if (id === "church") {
+      this.fx.burst(V(0, 10.6, -11.4), "#8ae6ff", 95, 7, 0.42, 1.6);
+      this.fx.burst(V(0, 10.6, -11.4), "#ffd478", 65, 5, 0.35, 1.4);
+    } else if (id === "pavilion") {
       this.timers.church = 2.6;
-      this.fx.burst(this.church.group.position.clone().add(V(0, 8.8, 1.4)), "#ffcf70", 60, 4, 0.35, 1.4, 0.5);
-    } else if (id === "snowman") {
-      this.timers.snowman = 2;
-      this.fx.burst(this.snowman.group.position.clone().add(V(0, 3.4, 0)), "#e0f2fe", 45, 2.5, 0.3, 1.2);
-    } else if (id === "moon") {
+      this.fx.burst(this.pavilion.group.position.clone().add(V(2.5, 3.6, 3.5)), "#ffd478", 55, 4, 0.32, 1.3, 0.5);
+    } else if (id === "garden") {
+      this.timers.snowman = 2.4;
+      this.fx.burst(this.skyGarden.group.position.clone().add(V(0, 4.2, 0)), "#ff9ce6", 65, 3.6, 0.34, 1.4);
+    } else if (id === "islands") {
       this.timers.sleigh = 3;
-      this.spawnShootingStar(this.moon.position.clone().add(V(-6, 3, 1)));
-      this.fx.burst(this.moon.position, "#fff3b0", 60, 12, 1.8, 1.4, 0);
-    } else if (id === "bcopz") {
-      const colors = ["#ffd166", "#ef233c", "#4ade80", "#7dd3fc", "#ffffff"];
-      for (let i = 0; i < 7; i++) this.rockets.push({ delay: i * 0.22, at: V(rand(-9, 9), rand(6, 11), rand(-2, 7)), color: colors[i % 5] });
+      this.spawnShootingStar();
+      const colors = ["#ffd166", "#7fe0ff", "#ff9ce6", "#ffffff"];
+      for (let i = 0; i < 6; i++) this.rockets.push({ delay: i * 0.2, at: V(rand(-10, 10), rand(7, 13), rand(-4, 6)), color: colors[i % 4] });
     }
     this.onPropInteract(id);
   }
@@ -553,7 +573,7 @@ class WorldEngine {
       if (prop) return this._interact(prop);
       const ray = this._rayFrom(x, y).ray;
       const ground = ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), new THREE.Vector3());
-      if (ground && ground.length() < 40) this.fx.burst(ground.setY(0.2), "#e0f2fe", 16, 1.6, 0.18, 0.7);
+      if (ground && ground.length() < 32) this.fx.burst(ground.setY(0.2), "#8ce6ff", 16, 1.8, 0.18, 0.7);
       else {
         this.spawnShootingStar(ray.at(110, new THREE.Vector3()));
         this.onPropInteract("sky");
@@ -577,7 +597,6 @@ class WorldEngine {
     let last = performance.now(), frames = 0, since = last, warm = 0;
     this.renderer.setAnimationLoop((now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
-      // A long gap means the tab was hidden; don't count it against performance.
       if (now - last > 500) { frames = 0; since = now; }
       last = now;
       this.update(dt);
@@ -593,8 +612,11 @@ class WorldEngine {
 
   _walk(dt) {
     const { hw, z0, z1 } = this.bounds;
-    const obstacles = [this.snowman.group.position, this.sign.position, this.gifts.group.position, ...this.lamps.map((l) => l.position)];
-    const radius = [1.6, 1.5, 2.2, 0.8, 0.8, 0.8, 0.8];
+    const obstacles = [
+      ...this.lamps.map((l) => l.position),
+      V(-12.8, 0, 8.2), V(12.8, 0, 8.2), V(-15.8, 0, -1.5), V(15.8, 0, -1.5)
+    ];
+    const radius = [0.95, 0.95, 0.95, 0.95, 2.9, 2.9, 2.2, 2.2];
     for (const s of this.santas) {
       s.waveTimer = Math.max(0, s.waveTimer - dt);
       s.jumpTimer = Math.max(0, s.jumpTimer - dt);
@@ -608,7 +630,7 @@ class WorldEngine {
       if (!s.visible) continue;
       const toCamera = Math.atan2(this.camera.position.x - s.x, this.camera.position.z - s.z);
       let want = s.yaw;
-      if (s === this.hovered) { s.waveTimer = Math.max(s.waveTimer, 0.25); want = toCamera; }
+      if (s === this.hovered) { s.waveTimer = Math.max(s.waveTimer, 0.35); want = toCamera; }
       else if (s.pauseTimer > 0) { s.pauseTimer -= dt; want = toCamera; }
       else if (Math.random() < dt * 0.14) { s.pauseTimer = rand(1, 2.8); if (Math.random() < 0.65) s.waveTimer = s.pauseTimer; }
       else {
@@ -633,7 +655,7 @@ class WorldEngine {
         const step = Math.floor(s.walkPhase / Math.PI);
         if (step !== Math.floor(before / Math.PI)) {
           const side = step % 2 ? 0.14 : -0.14;
-          this.printList.push({ x: s.x + Math.cos(s.yaw) * side, z: s.z - Math.sin(s.yaw) * side, yaw: s.yaw, life: 2.4 });
+          this.printList.push({ x: s.x + Math.cos(s.yaw) * side, z: s.z - Math.sin(s.yaw) * side, yaw: s.yaw, life: 1.8 });
           if (this.printList.length > 260) this.printList.shift();
         }
       }
@@ -654,7 +676,7 @@ class WorldEngine {
       if (this.camera.position.distanceTo(this.flight.pos) < 0.05) this.flight = null;
     }
     const tg = this.controls.target;
-    tg.set(THREE.MathUtils.clamp(tg.x, -14, 14), THREE.MathUtils.clamp(tg.y, 0.5, 7), THREE.MathUtils.clamp(tg.z, -9, 12));
+    tg.set(THREE.MathUtils.clamp(tg.x, -18, 18), THREE.MathUtils.clamp(tg.y, 0.5, 16), THREE.MathUtils.clamp(tg.z, -28, 12));
     this.controls.update();
 
     const hovered = this.pointer ? this._pickSanta(this.pointer.x, this.pointer.y) : null;
@@ -675,10 +697,10 @@ class WorldEngine {
       set(this.contact, i, s.x, 0.045, s.z, size * 1.25, size * 1.05);
       const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex;
       if (s.visible && !s.vanishing && (hot || found || this.revealedIds.has(s.participantId))) {
-        const r = s.size * (hot || found ? 1.7 + Math.sin(t * 6) * 0.12 : 1.3);
-        set(this.rings, rings, s.x, 0.07, s.z, r, r, t * 1.4);
-        this.rings.setColorAt(rings++, color.set(found ? "#6effb4" : hot ? "#ffd166" : "#4fbf8a").multiplyScalar(hot || found ? 2 : 0.8));
-        if ((hot || found) && Math.random() < dt * 14) this.fx.emit(V(s.x + rand(-0.6, 0.6), 0.15, s.z + rand(-0.6, 0.6)), V(0, rand(0.6, 1.4), 0), "#ffd166", 0.14, 0.8);
+        const r = s.size * (hot || found ? 2.5 + Math.sin(t * 5) * 0.14 : 1.5);
+        set(this.rings, rings, s.x, 0.075, s.z, r, r, t * 1.2);
+        this.rings.setColorAt(rings++, color.set(found ? "#78ecff" : hot ? "#ffd875" : "#4fbf8a").multiplyScalar(hot || found ? 2.2 : 0.85));
+        if ((hot || found) && Math.random() < dt * 16) this.fx.emit(V(s.x + rand(-0.7, 0.7), 0.15, s.z + rand(-0.7, 0.7)), V(0, rand(0.7, 1.6), 0), "#ffd875", 0.14, 0.85);
       }
     });
     this.actors.commit(this.santas.length);
@@ -690,31 +712,44 @@ class WorldEngine {
     for (const m of [this.contact, this.rings, this.prints]) m.instanceMatrix.needsUpdate = true;
     if (this.rings.instanceColor) this.rings.instanceColor.needsUpdate = true;
 
-    // Scenery animation
-    const surge = T.tree > 0 ? 1 + Math.abs(Math.sin(t * 9)) * 0.9 : 1;
-    this.tree.garland.material.color.set("#ffc457").multiplyScalar((2.4 + Math.sin(t * 3) * 0.7) * surge);
-    this.tree.lamp.intensity = 40 * surge;
-    this.tree.starHalo.scale.setScalar((4 + Math.sin(t * 2.4) * 0.5) * surge);
-    this.tree.star.rotation.y = Math.sin(t * 0.7) * 0.5;
-    const bell = T.church > 0 ? 1 + Math.abs(Math.sin(t * 7)) * 0.7 : 1;
-    this.church.glow.intensity = 26 * bell;
-    this.church.glassMat.color.setRGB(1.5, 1.35, 1.1).multiplyScalar(bell);
-    const w = T.snowman > 0 ? Math.sin(t * 16) * Math.min(1, T.snowman) : 0;
-    this.snowman.head.rotation.z = w * 0.16;
-    this.snowman.hat.rotation.z = -w * 0.3;
-    this.snowman.hat.position.y = 0.36 + Math.abs(w) * 0.35;
-    this.gifts.flame.scale.set(1, 1.8 + Math.sin(t * 17) * 0.25, 1);
-    this.gifts.lamp.intensity = 9 + Math.sin(t * 13) * 1.4 + Math.sin(t * 29) * 0.8;
+    // Futuristic Citadel & Crystal animation
+    const surge = T.tree > 0 ? 1 + Math.abs(Math.sin(t * 9)) * 0.8 : 1;
+    this.citadel.crystal.rotation.y = t * 0.45;
+    this.citadel.innerCrystal.rotation.y = -t * 0.75;
+    this.citadel.crystalGroup.position.y = 11.4 + Math.sin(t * 1.4) * 0.3;
+    this.citadel.ring1.rotation.y += dt * 0.75 * surge;
+    this.citadel.ring1.rotation.x += dt * 0.3;
+    this.citadel.ring2.rotation.y -= dt * 0.55 * surge;
+    this.citadel.ring2.rotation.z += dt * 0.25;
+    this.citadel.crystalHalo.scale.setScalar((12.5 + Math.sin(t * 2) * 0.8) * surge);
+    this.citadel.fountainJet.scale.y = 1 + Math.sin(t * 6) * 0.08 * surge;
+    this.citadel.lamp.intensity = 50 * surge;
 
-    // Sleigh crosses the sky past the moon, trailing stardust.
-    this.sleighT = ((this.sleighT ?? 0.28) + dt * (T.sleigh > 0 ? 0.14 : 0.028)) % 1;
-    const sx = -65 + this.sleighT * 130, sy = 15.5 + Math.sin(this.sleighT * 9) * 1.6;
-    this.sleigh.group.position.set(sx, sy, -66);
+    // Fountain water spray & orbiting crystal motes
+    if (Math.random() < dt * 28) {
+      this.fx.emit(V(rand(-0.6, 0.6), 4.2, -9.2 + rand(-0.6, 0.6)), V(rand(-1.1, 1.1), rand(1.4, 2.8), rand(-1.1, 1.1)), "#9cf0ff", rand(0.14, 0.28), rand(0.7, 1.2), 3.4);
+    }
+    if (Math.random() < dt * 16) {
+      const ca = rand(0, 6.283), cr = rand(2.5, 4.2);
+      this.fx.emit(V(Math.cos(ca) * cr, 11.4 + rand(-1.5, 1.5), -11.5 + Math.sin(ca) * cr), V(0, rand(0.2, 0.7), 0), Math.random() < 0.5 ? "#ffd578" : "#8ce6ff", rand(0.16, 0.3), rand(1.0, 1.8));
+    }
+
+    // Floating Islands gentle bob + waterfall UV scroll
+    this.islands.islands.forEach((isl) => {
+      isl.position.y = isl.userData.baseY + Math.sin(t * 0.7 + isl.userData.phase) * 0.45;
+    });
+    this.skyGarden.group.position.y = (this.tall ? 4.2 : 4.8) + Math.sin(t * 0.8) * 0.22;
+    this.skyGarden.wfMap.offset.y = -(t * 0.55) % 1;
+
+    // Sleigh across starry sky
+    this.sleighT = ((this.sleighT ?? 0.28) + dt * (T.sleigh > 0 ? 0.14 : 0.025)) % 1;
+    const sx = -65 + this.sleighT * 130, sy = 20 + Math.sin(this.sleighT * 9) * 1.6;
+    this.sleigh.group.position.set(sx, sy, -76);
     this.sleigh.group.rotation.z = Math.cos(this.sleighT * 9) * 0.09;
     this.sleigh.legs.forEach((l, i) => (l.rotation.z = Math.sin(t * 9 + i * 1.7) * 0.7));
-    this.fx.emit(V(sx - 1.6, sy + 0.4 + rand(-0.3, 0.3), -66), V(rand(-1.5, -0.3), rand(-0.8, 0.4), 0), Math.random() < 0.6 ? "#ffd166" : "#ffffff", rand(0.4, 0.9), rand(0.8, 2));
+    this.fx.emit(V(sx - 1.6, sy + 0.4 + rand(-0.3, 0.3), -76), V(rand(-1.5, -0.3), rand(-0.8, 0.4), 0), Math.random() < 0.6 ? "#ffd166" : "#8ae6ff", rand(0.4, 0.9), rand(0.8, 2));
 
-    if (t > (this.nextStar ??= 6)) { this.nextStar = t + rand(9, 18); this.spawnShootingStar(); }
+    if (t > (this.nextStar ??= 5)) { this.nextStar = t + rand(8, 16); this.spawnShootingStar(); }
     if (this.shooting) {
       const s = this.shooting;
       for (let i = 0; i < 4; i++) { s.pos.addScaledVector(s.vel, dt / 4); this.fx.emit(s.pos, V(0, 0, 0), "#fff6d8", 0.9, 0.5); }
@@ -726,14 +761,8 @@ class WorldEngine {
       this.fx.emit(r.at, V(0, 0, 0), r.color, 6, 0.35);
       return false;
     });
-    if (t > (this.nextSmoke ??= 0)) {
-      this.nextSmoke = t + 0.28;
-      const at = this.church.chimney.clone().multiply(this.church.group.scale).add(this.church.group.position);
-      this.smoke.emit(at, V(rand(0.2, 0.6), rand(0.7, 1.1), 0), "#8d97ad", 0.7, 4, 0, 0.45);
-    }
-    if (Math.random() < dt * 6) this.fx.emit(V(rand(-this.bounds.hw, this.bounds.hw), rand(0.4, 3), rand(-3, 10)), V(rand(-0.2, 0.2), rand(-0.05, 0.25), rand(-0.2, 0.2)), "#ffdf8a", 0.11, rand(1.5, 3.5));
+    if (Math.random() < dt * 7) this.fx.emit(V(rand(-this.bounds.hw, this.bounds.hw), rand(0.4, 3.5), rand(-3, 10)), V(rand(-0.2, 0.2), rand(-0.05, 0.25), rand(-0.2, 0.2)), Math.random() < 0.5 ? "#ffe39a" : "#9ceaff", 0.11, rand(1.5, 3.5));
     this.fx.update(dt);
-    this.smoke.update(dt);
     this._updateTags(prop);
   }
 
@@ -757,7 +786,7 @@ class WorldEngine {
       const text = done && person && (this.showNameTags || hot) ? `✓ ${person.name}` : `Santa #${String(s.santaIndex).padStart(2, "0")}`;
       show(text, V(s.x, 1.95 * s.size, s.z), done ? "done" : hot || found ? "hot" : "");
     }
-    if (prop) show(prop.userData.label, V(prop.position.x, prop.userData.id === "moon" ? prop.position.y - 7 : prop.position.y + 2, prop.position.z), "prop");
+    if (prop) show(prop.userData.label, V(prop.position.x, prop.position.y + 2, prop.position.z), "prop");
     for (let i = n; i < this.tags.length; i++) this.tags[i].style.display = "none";
   }
 }

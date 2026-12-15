@@ -1,9 +1,6 @@
-// The village. All textures are painted on canvases so the site also works from a double-click (file://).
+// High-detail Futuristic Celestial Sky-Citadel & Crystal Plaza (offline-ready procedural 3D).
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
-import { Font } from "three/addons/loaders/FontLoader.js";
-import fontData from "./font.json";
 import { paint } from "./santas.js";
 
 let seed = 7;
@@ -15,55 +12,59 @@ export function canvasTexture(w, h, draw, srgb = true) {
   draw(c.getContext("2d"), w, h);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
+
 export const glowTexture = canvasTexture(128, 128, (g) => {
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.35, "rgba(255,255,255,.45)"); r.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  r.addColorStop(0, "rgba(255,255,255,1)");
+  r.addColorStop(0.28, "rgba(255,255,255,.5)");
+  r.addColorStop(0.65, "rgba(255,255,255,.14)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
 });
 
-const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
-// (identical plain materials are shared below)
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
 const light = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
-const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
-const snowMat = std("#e8f1ff", { roughness: 0.65 });
+const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
+const marbleMat = std("#eef3fc", { roughness: 0.25, metalness: 0.14, envMapIntensity: 1.55 });
+const trimMarble = std("#dbe4f4", { roughness: 0.34, metalness: 0.1, envMapIntensity: 1.3 });
+const goldMat = std("#ffd478", { roughness: 0.2, metalness: 0.92, emissive: "#7c4e0b", emissiveIntensity: 0.32, envMapIntensity: 2.2 });
 const cache = new Map();
 const shared = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
 
 function add(parent, geo, mat, x = 0, y = 0, z = 0, shadow = true) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
-  m.castShadow = shadow; m.receiveShadow = true;
+  m.castShadow = shadow;
+  m.receiveShadow = true;
   parent.add(m);
   return m;
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const ball = (r, s = 14) => new THREE.SphereGeometry(r, s, Math.round(s * 0.75));
-const tube = (a, b, h, s = 12) => new THREE.CylinderGeometry(a, b, h, s);
-const cone = (r, h, s = 18) => new THREE.ConeGeometry(r, h, s);
+const ball = (r, s = 18) => new THREE.SphereGeometry(r, s, Math.round(s * 0.75));
+const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
+const cone = (r, h, s = 20) => new THREE.ConeGeometry(r, h, s);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-export function halo(parent, color, size, x, y, z, opacity = 0.8) {
+export function halo(parent, color, size, x, y, z, opacity = 0.75) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  s.scale.setScalar(size); s.position.set(x, y, z); parent.add(s);
+  s.scale.setScalar(size);
+  s.position.set(x, y, z);
+  parent.add(s);
   return s;
 }
-function pool(parent, color, w, d, x, z, opacity = 0.45) {
+
+function pool(parent, color, w, d, x, z, opacity = 0.48) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: glowTexture, color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03 + rnd(0, 0.01), z); parent.add(m);
-  return m;
-}
-function bulbs(parent, points, color, size = 0.06) {
-  const m = new THREE.InstancedMesh(ball(size, 8), light(color, 3), points.length);
-  const o = new THREE.Object3D();
-  points.forEach((p, i) => { o.position.copy(p); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.035 + rnd(0, 0.008), z);
   parent.add(m);
   return m;
 }
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// Combine non-moving parts that share a material, to cut draw calls.
 export function mergeStatic(group, keep = []) {
   group.updateMatrixWorld(true);
   const inverse = group.matrixWorld.clone().invert(), buckets = new Map(), used = [];
@@ -81,274 +82,615 @@ export function mergeStatic(group, keep = []) {
   return group;
 }
 
+function makeWaterfallTexture() {
+  return canvasTexture(256, 512, (c, w, h) => {
+    const grad = c.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "rgba(225,252,255,0.98)");
+    grad.addColorStop(0.25, "rgba(130,228,255,0.85)");
+    grad.addColorStop(0.7, "rgba(95,205,255,0.55)");
+    grad.addColorStop(1, "rgba(210,248,255,0)");
+    c.fillStyle = grad;
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 65; i++) {
+      c.fillStyle = `rgba(255,255,255,${rnd(0.16, 0.55)})`;
+      c.fillRect(rnd(0, w), rnd(0, h * 0.8), rnd(1.5, 5), rnd(40, 140));
+    }
+  });
+}
+
+function addBalustradeArc(parent, radius, y, zCenter, a0, a1, count, goldGlow) {
+  const arcLen = Math.abs(a1 - a0);
+  const rail = add(parent, new THREE.TorusGeometry(radius, 0.08, 8, Math.max(16, count * 2), arcLen), trimMarble, 0, y + 0.62, zCenter, false);
+  rail.rotation.x = Math.PI / 2;
+  rail.rotation.z = -a0;
+  const goldStrip = add(parent, new THREE.TorusGeometry(radius, 0.032, 6, Math.max(16, count * 2), arcLen), goldMat, 0, y + 0.69, zCenter, false);
+  goldStrip.rotation.x = Math.PI / 2;
+  goldStrip.rotation.z = -a0;
+  for (let i = 0; i <= count; i++) {
+    const a = a0 + (i / count) * (a1 - a0);
+    const px = Math.cos(a) * radius, pz = zCenter + Math.sin(a) * radius;
+    if (i % 4 === 0) {
+      add(parent, box(0.3, 0.72, 0.3), trimMarble, px, y + 0.36, pz, false);
+      add(parent, box(0.36, 0.1, 0.36), goldMat, px, y + 0.74, pz, false);
+      add(parent, ball(0.12, 10), goldGlow, px, y + 0.9, pz, false);
+    } else {
+      add(parent, tube(0.055, 0.08, 0.58, 8), trimMarble, px, y + 0.29, pz, false);
+      add(parent, ball(0.085, 8), trimMarble, px, y + 0.28, pz, false).scale.y = 0.7;
+    }
+  }
+}
+
+function addDetailedPlanter(parent, x, z, rad, goldGlow) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const soil = std("#261b2e", { roughness: 0.95 });
+  const leaf = std("#195b3c", { roughness: 0.7 });
+  const leafLight = std("#2b7d53", { roughness: 0.68 });
+  const pink = std("#f579b6", { emissive: "#7c1f50", emissiveIntensity: 0.28 });
+  const cream = std("#fff3e2", { emissive: "#ffe4b5", emissiveIntensity: 0.18 });
+
+  // Stepped molded marble basin
+  add(g, tube(rad + 0.24, rad + 0.3, 0.18, 28), trimMarble, 0, 0.09, 0);
+  add(g, tube(rad, rad + 0.14, 0.42, 28), marbleMat, 0, 0.36, 0);
+  add(g, new THREE.TorusGeometry(rad + 0.02, 0.09, 10, 36), trimMarble, 0, 0.58, 0, false).rotation.x = Math.PI / 2;
+  add(g, new THREE.TorusGeometry(rad + 0.04, 0.04, 8, 36), goldGlow, 0, 0.62, 0, false).rotation.x = Math.PI / 2;
+  add(g, tube(rad * 0.9, rad * 0.9, 0.12, 24), soil, 0, 0.53, 0, false);
+
+  seed = Math.round(Math.abs(x * 13 + z * 7)) + 19;
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2 + rnd(-0.15, 0.15), rr = rnd(0.15, rad * 0.78);
+    const fx = Math.cos(a) * rr, fz = Math.sin(a) * rr, h = 0.62 + (1 - rr / rad) * 0.28;
+    add(g, ball(rnd(0.22, 0.36), 10), i % 2 ? leaf : leafLight, fx, h, fz, false).scale.set(1.2, 0.75, 1.2);
+    if (i % 2 === 0) {
+      add(g, ball(0.11, 8), i % 4 === 0 ? cream : pink, fx + rnd(-0.08, 0.08), h + 0.2, fz + rnd(-0.08, 0.08), false);
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    add(g, ball(0.06, 8), goldGlow, Math.cos(a) * rad * 0.8, 0.85, Math.sin(a) * rad * 0.8, false);
+  }
+  parent.add(g);
+  return g;
+}
+
+function addDetailedTree(parent, x, y, z, s, trunkCol, foliageCols, glowCol) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.scale.setScalar(s);
+  const trunk = std(trunkCol, { roughness: 0.82 });
+  const mats = foliageCols.map((c) => std(c.color, { roughness: 0.64, emissive: c.emissive || "#000000", emissiveIntensity: c.ei || 0 }));
+  const bulbMat = light(glowCol, 2.4);
+
+  add(g, tube(0.18, 0.32, 1.8, 10), trunk, 0, 0.9, 0);
+  const branches = [[-0.55, 1.75, 0.3, 0.6], [0.6, 1.85, -0.25, -0.65], [0.15, 1.95, 0.55, -0.45], [-0.25, 2.05, -0.5, 0.5]];
+  for (const [bx, by, bz, rz] of branches) {
+    const br = add(g, tube(0.08, 0.14, 1.1, 8), trunk, bx * 0.65, by, bz * 0.65);
+    br.rotation.set(bz * 0.7, 0, rz);
+  }
+  seed = Math.round(Math.abs(x * 17 + z * 11)) + 5;
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2 + rnd(-0.2, 0.2), ring = i < 12 ? 1.05 : i < 20 ? 0.65 : 0.2;
+    const py = 2.15 + (1 - ring) * 1.15 + rnd(-0.15, 0.25);
+    const rad = 0.42 + (1 - ring) * 0.22 + rnd(-0.08, 0.12);
+    add(g, ball(rad, 12), mats[i % mats.length], Math.cos(a) * ring, py, Math.sin(a) * ring, false);
+    if (i % 2 === 0) add(g, ball(0.055, 8), bulbMat, Math.cos(a) * (ring + 0.15), py - 0.1, Math.sin(a) * (ring + 0.15), false);
+  }
+  halo(g, glowCol, 3.6, 0, 2.5, 0, 0.42);
+  parent.add(g);
+  return g;
+}
+
+function addCraggyIslandBase(parent, rad, depth, rockMat, crystalGlow) {
+  seed = Math.round(rad * 31 + depth * 17);
+  const rocks = [];
+  rocks.push(paint(cone(rad, depth, 11), "#36365a", [0, -depth * 0.5, 0], [1, 1, 1], [Math.PI, 0, 0]));
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + rnd(-0.2, 0.2);
+    const rr = rnd(rad * 0.35, rad * 0.78);
+    const cr = rnd(rad * 0.24, rad * 0.45), ch = rnd(depth * 0.4, depth * 0.85);
+    rocks.push(paint(cone(cr, ch, 7), i % 2 ? "#42416b" : "#2c2d4e", [Math.cos(a) * rr, -ch * 0.42, Math.sin(a) * rr], [1, 1, 1], [Math.PI + rnd(-0.14, 0.14), rnd(0, 3), rnd(-0.14, 0.14)]));
+  }
+  add(parent, mergeGeometries(rocks), rockMat, 0, 0, 0, false);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.4;
+    const shard = add(parent, new THREE.OctahedronGeometry(rad * 0.14, 0), crystalGlow, Math.cos(a) * rad * 0.55, -depth * 0.42, Math.sin(a) * rad * 0.55, false);
+    shard.scale.set(0.6, 2.2, 0.6);
+    shard.rotation.set(rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4));
+  }
+}
+
 export function ground() {
   const g = new THREE.Group();
   const draw = (rough) => (c, w, h) => {
     seed = 99;
-    c.fillStyle = rough ? "#999" : "#3c4a66"; c.fillRect(0, 0, w, h);
-    for (let row = 0; row < 16; row++) for (let col = -1; col < 12; col++) {
-      const x = col * 90 + (row % 2) * 45 + rnd(-4, 4), y = row * 64 + rnd(-3, 3), v = rnd(0, 1);
-      c.fillStyle = rough ? `hsl(0,0%,${22 + v * 30}%)` : `hsl(220,${14 + v * 14}%,${31 + v * 20}%)`;
-      c.beginPath(); c.roundRect(x + 4, y + 4, rnd(72, 82), rnd(50, 57), 20); c.fill();
+    c.fillStyle = rough ? "#3b3b3b" : "#b8c6de";
+    c.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2;
+
+    // Radial concentric stone slab pavers with crisp grout seams
+    const rings = 14;
+    for (let rIdx = 0; rIdx < rings; rIdx++) {
+      const rIn = (rIdx / rings) * (w * 0.49);
+      const rOut = ((rIdx + 1) / rings) * (w * 0.49);
+      const segs = Math.max(12, Math.round(10 + rIdx * 6));
+      for (let s = 0; s < segs; s++) {
+        const a0 = (s / segs) * Math.PI * 2 + (rIdx % 2) * (Math.PI / segs);
+        const a1 = ((s + 1) / segs) * Math.PI * 2 + (rIdx % 2) * (Math.PI / segs);
+        const v = rnd(0, 1);
+        c.fillStyle = rough ? `hsl(0,0%,${22 + v * 18}%)` : `hsl(222,${14 + v * 14}%,${78 + v * 15}%)`;
+        c.strokeStyle = rough ? "#707070" : "rgba(130,145,175,0.45)";
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(cx, cy, rOut - 2, a0 + 0.003, a1 - 0.003);
+        c.arc(cx, cy, Math.max(4, rIn + 2), a1 - 0.003, a0 + 0.003, true);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
     }
-    for (let i = 0; i < 150; i++) {
-      const x = rnd(0, w), y = rnd(0, h), r = rnd(12, 62), s = c.createRadialGradient(x, y, 0, x, y, r);
-      s.addColorStop(0, rough ? "rgba(235,235,235,.95)" : "rgba(226,237,255,.92)");
-      s.addColorStop(1, rough ? "rgba(235,235,235,0)" : "rgba(226,237,255,0)");
-      c.fillStyle = s; c.fillRect(x - r, y - r, r * 2, r * 2);
+    // Delicate Carrara marble veins across entire floor
+    for (let i = 0; i < 160; i++) {
+      c.strokeStyle = rough ? "rgba(100,100,100,0.2)" : `rgba(115,136,176,${rnd(0.08, 0.24)})`;
+      c.lineWidth = rnd(1, 3.5);
+      c.beginPath();
+      const x0 = rnd(0, w), y0 = rnd(0, h);
+      c.moveTo(x0, y0);
+      c.bezierCurveTo(x0 + rnd(-160, 160), y0 + rnd(-110, 110), x0 + rnd(-160, 160), y0 + rnd(-110, 110), x0 + rnd(-220, 220), y0 + rnd(-190, 190));
+      c.stroke();
+    }
+    // Concentric golden inlay filigree rings & radial rays
+    for (const r of [220, 410, 610, 810, 960]) {
+      c.strokeStyle = rough ? "#141414" : "rgba(255, 218, 125, 0.95)";
+      c.lineWidth = rough ? 10 : 12;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.stroke();
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      c.strokeStyle = rough ? "#181818" : "rgba(255, 218, 125, 0.55)";
+      c.lineWidth = 6;
+      c.beginPath();
+      c.moveTo(cx + Math.cos(a) * 220, cy + Math.sin(a) * 220);
+      c.lineTo(cx + Math.cos(a) * 960, cy + Math.sin(a) * 960);
+      c.stroke();
     }
   };
-  const map = canvasTexture(1024, 1024, draw(false)), roughnessMap = canvasTexture(1024, 1024, draw(true), false);
-  for (const t of [map, roughnessMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); }
-  const mat = new THREE.MeshStandardMaterial({ map, roughnessMap, bumpMap: roughnessMap, bumpScale: 1.4, roughness: 0.85, metalness: 0.12 });
-  const floor = add(g, new THREE.PlaneGeometry(70, 70), mat, 0, 0, 4, false);
-  floor.rotation.x = -Math.PI / 2;
-  const outer = add(g, new THREE.RingGeometry(34, 160, 48), snowMat, 0, -0.02, 4, false);
-  outer.rotation.x = -Math.PI / 2;
-  for (let i = 0; i < 46; i++) {
-    const a = rnd(0, Math.PI * 2), r = rnd(22, 34);
-    const d = add(g, ball(1, 14), snowMat, Math.cos(a) * r, -0.3, 2 + Math.sin(a) * r * 0.75, false);
-    d.scale.set(rnd(2, 5), rnd(0.5, 1.2), rnd(2, 4));
-    if (d.position.z > 9) d.visible = false;
+
+  const map = canvasTexture(2048, 2048, draw(false));
+  const roughnessMap = canvasTexture(1024, 1024, draw(true), false);
+  const mat = new THREE.MeshStandardMaterial({
+    map,
+    roughnessMap,
+    bumpMap: roughnessMap,
+    bumpScale: 0.45,
+    roughness: 0.25,
+    metalness: 0.2,
+    envMapIntensity: 1.65
+  });
+  const plaza = add(g, new THREE.CircleGeometry(30.5, 72), mat, 0, 0, 2, false);
+  plaza.rotation.x = -Math.PI / 2;
+
+  const goldGlow = light("#ffd578", 2.1);
+  // Sculpted perimeter stepped curb & glowing trim rings
+  add(g, new THREE.TorusGeometry(30.2, 0.32, 12, 84), trimMarble, 0, 0.14, 2, false).rotation.x = Math.PI / 2;
+  add(g, new THREE.TorusGeometry(30.2, 0.12, 10, 84), goldGlow, 0, 0.32, 2, false).rotation.x = Math.PI / 2;
+  for (const r of [6.4, 11.6, 17.2, 22.8]) {
+    add(g, new THREE.TorusGeometry(r, 0.06, 8, 72), goldGlow, 0, 0.032, 2, false).rotation.x = Math.PI / 2;
+  }
+
+  // Ornate stone & gold balustrades around the plaza perimeter
+  addBalustradeArc(g, 29.8, 0.24, 2, -Math.PI * 0.34, Math.PI * 0.14, 18, goldGlow);
+  addBalustradeArc(g, 29.8, 0.24, 2, Math.PI * 0.86, Math.PI * 1.34, 18, goldGlow);
+
+  // Detailed floral marble planters framing the foreground & side walkways
+  addDetailedPlanter(g, -12.8, 8.2, 2.5, goldGlow);
+  addDetailedPlanter(g, 12.8, 8.2, 2.5, goldGlow);
+  addDetailedPlanter(g, -15.8, -1.5, 1.8, goldGlow);
+  addDetailedPlanter(g, 15.8, -1.5, 1.8, goldGlow);
+
+  // Soft sea of clouds below the floating deck
+  const cloudMat = std("#9aa6d8", { roughness: 0.96, emissive: "#484578", emissiveIntensity: 0.38 });
+  seed = 61;
+  for (let i = 0; i < 64; i++) {
+    const a = rnd(0, Math.PI * 2), r = rnd(33, 92);
+    const c = add(g, ball(1, 14), cloudMat, Math.cos(a) * r, rnd(-7.2, -1.9), Math.sin(a) * r - 18, false);
+    c.scale.set(rnd(5.5, 14), rnd(1.5, 3.8), rnd(4.5, 10.5));
   }
   return { group: g, map };
 }
 
-export function forest() {
-  const geo = [paint(tube(0.14, 0.2, 0.9, 7), "#3b2618", [0, 0.45, 0])];
-  for (let i = 0; i < 5; i++) {
-    const r = 1.35 - i * 0.22, y = 1.1 + i * 0.62;
-    geo.push(paint(cone(r, 1.15, 11), i % 2 ? "#123a34" : "#0f302d", [0, y, 0]));
-    geo.push(paint(cone(r * 0.62, 0.5, 11), "#cfdef2", [0, y + 0.36, 0]));
-  }
-  const m = new THREE.InstancedMesh(mergeGeometries(geo), vmat, 130), o = new THREE.Object3D();
-  seed = 21;
-  for (let i = 0; i < 130; i++) {
-    let x = rnd(-48, 48), z = rnd(-34, -11);
-    if (i > 100) { x = rnd(17, 34) * (i % 2 ? 1 : -1); z = rnd(-10, 12); }
-    if (Math.abs(x) < 19 && z > -15) x += 20 * Math.sign(x || 1);
-    o.position.set(x, -0.1, z); o.scale.setScalar(rnd(0.8, 2)); o.rotation.y = rnd(0, 6); o.updateMatrix();
-    m.setMatrixAt(i, o.matrix);
-  }
-  m.castShadow = false;
-  return m;
-}
-
-export function christmasTree() {
-  const g = new THREE.Group(), leaves = [paint(tube(0.55, 0.75, 1.4), "#4a2e1a", [0, 0.7, 0])];
-  seed = 5;
-  const tiers = 9, ornaments = [], lights = [];
-  for (let i = 0; i < tiers; i++) {
-    const r = 3.6 - i * 0.34, y = 1.8 + i * 0.85;
-    leaves.push(paint(cone(r, 1.7, 28), i % 2 ? "#14503a" : "#0f4331", [0, y, 0], [1, 1, 1], [0, i, 0]));
-    for (let k = 0; k < Math.round(r * 9); k++) {
-      const a = (k / Math.round(r * 9)) * Math.PI * 2 + i, len = rnd(0.5, 0.85);
-      leaves.push(paint(cone(0.2, len, 6), k % 3 ? "#186044" : "#0d3a2b", [Math.cos(a) * r * 0.93, y - 0.72, Math.sin(a) * r * 0.93], [1, 1, 1], [Math.sin(a) * 1.95, 0, -Math.cos(a) * 1.95]));
-      if (k % 2) leaves.push(paint(ball(0.15, 7), "#e9f2ff", [Math.cos(a) * r * 0.9, y - 0.6, Math.sin(a) * r * 0.9], [1.5, 0.5, 1.5]));
-      if (k % 3 === 0) ornaments.push(V(Math.cos(a + 0.2) * r * 0.99, y - rnd(0.55, 0.85), Math.sin(a + 0.2) * r * 0.99));
-    }
-  }
-  add(g, mergeGeometries(leaves), vmat);
-  const orn = new THREE.InstancedMesh(ball(0.16, 16), new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.18, envMapIntensity: 2.2 }), ornaments.length);
-  const o = new THREE.Object3D();
-  ornaments.forEach((p, i) => { o.position.copy(p); o.updateMatrix(); orn.setMatrixAt(i, o.matrix); });
-  g.add(orn);
-  for (let i = 0; i < 420; i++) {
-    const t = i / 420, a = t * Math.PI * 2 * 7, r = 3.5 * (1 - t) + 0.35;
-    lights.push(V(Math.cos(a) * r, 1.2 + t * 7.5 + Math.sin(a * 3) * 0.08, Math.sin(a) * r));
-  }
-  const garland = bulbs(g, lights, "#ffc457", 0.045);
-  const shape = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.32 : 0.8;
-    shape[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
-  }
-  const star = add(g, new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05 }), light("#ffd76a", 2.6), 0, 10, -0.07, false);
-  const starHalo = halo(g, "#ffcf66", 4, 0, 10, 0);
-  const lamp = new THREE.PointLight("#ffb85a", 40, 20, 1.8); lamp.position.set(0, 4, 3.6); g.add(lamp);
-  pool(g, "#ffb14e", 14, 11, 0, 1.5, 0.3);
-  return { group: g, ornaments: orn, garland, star, starHalo, lamp };
-}
-
-export function church() {
+export function mountains() {
   const g = new THREE.Group();
-  const stone = canvasTexture(256, 256, (c, w, h) => {
-    seed = 3; c.fillStyle = "#6d5f55"; c.fillRect(0, 0, w, h);
-    for (let y = 0; y < 8; y++) for (let x = -1; x < 6; x++) {
-      c.fillStyle = `hsl(30,${rnd(16, 30)}%,${rnd(48, 66)}%)`;
-      c.beginPath(); c.roundRect(x * 52 + (y % 2) * 26 + 2, y * 32 + 2, 48, 28, 6); c.fill();
+  const peaks = [];
+  seed = 73;
+  for (let i = 0; i < 20; i++) {
+    const a = -Math.PI * 0.92 + (i / 19) * Math.PI * 0.84;
+    const dist = rnd(78, 104);
+    const x = Math.cos(a) * dist * 1.25, z = Math.sin(a) * dist * 0.8 - 22;
+    const r = rnd(14, 24), h = rnd(16, 30);
+    peaks.push(paint(cone(r, h, 9), i % 2 ? "#353c6e" : "#272d58", [x, h * 0.3, z], [1.2, 1, 0.9], [0, rnd(0, 1.5), 0]));
+    peaks.push(paint(cone(r * 0.5, h * 0.44, 9), "#b6c4ef", [x, h * 0.56, z], [1.18, 1, 0.88], [0, rnd(0, 1.5), 0]));
+  }
+  const m = add(g, mergeGeometries(peaks), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.08 }), 0, 0, 0, false);
+  m.receiveShadow = false;
+  return g;
+}
+
+export function citadel() {
+  const g = new THREE.Group();
+  const cyanLight = light("#74e6ff", 2.8);
+  const goldGlow = light("#ffd574", 2.3);
+
+  // Grand curved ceremonial steps leading up to terrace
+  for (let i = 0; i < 6; i++) {
+    const r = 9.4 - i * 0.42, y = 0.08 + i * 0.16;
+    add(g, tube(r, r + 0.18, 0.16, 44), marbleMat, 0, y, 0, true);
+    const trim = add(g, new THREE.TorusGeometry(r, 0.025, 6, 48), goldGlow, 0, y + 0.085, 0, false);
+    trim.rotation.x = Math.PI / 2;
+  }
+
+  // Ornate upper terrace balustrade
+  addBalustradeArc(g, 6.9, 0.96, 0, Math.PI * 0.15, Math.PI * 0.85, 14, goldGlow);
+  addBalustradeArc(g, 6.9, 0.96, 0, -Math.PI * 0.85, -Math.PI * 0.15, 14, goldGlow);
+
+  // Multi-tiered sculpted sapphire crystal fountain in center
+  const fz = 1.6, fy = 0.98;
+  add(g, tube(2.9, 3.2, 0.45, 36), marbleMat, 0, fy + 0.22, fz, true);
+  add(g, new THREE.TorusGeometry(2.95, 0.12, 10, 40), trimMarble, 0, fy + 0.46, fz, false).rotation.x = Math.PI / 2;
+  add(g, new THREE.TorusGeometry(2.98, 0.04, 8, 40), goldGlow, 0, fy + 0.54, fz, false).rotation.x = Math.PI / 2;
+  add(g, tube(2.75, 2.75, 0.12, 32), cyanLight, 0, fy + 0.4, fz, false);
+  // Middle fountain pedestal & bowl
+  add(g, tube(0.55, 0.85, 1.35, 20), marbleMat, 0, fy + 1.05, fz, true);
+  add(g, tube(1.6, 0.8, 0.35, 28), marbleMat, 0, fy + 1.75, fz, true);
+  add(g, tube(1.45, 1.45, 0.08, 24), cyanLight, 0, fy + 1.9, fz, false);
+  // 8 arching glowing water jets
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const jetCurve = new THREE.CatmullRomCurve3([
+      V(Math.cos(a) * 0.5, fy + 1.95, fz + Math.sin(a) * 0.5),
+      V(Math.cos(a) * 1.45, fy + 2.75, fz + Math.sin(a) * 1.45),
+      V(Math.cos(a) * 2.25, fy + 0.45, fz + Math.sin(a) * 2.25)
+    ]);
+    add(g, new THREE.TubeGeometry(jetCurve, 14, 0.045, 6, false), cyanLight, 0, 0, 0, false);
+  }
+  const fountainJet = add(g, cone(0.58, 4.6, 18), light("#9ef0ff", 2.7), 0, fy + 3.85, fz, false);
+  fountainJet.rotation.x = Math.PI;
+  halo(g, "#74e6ff", 6.5, 0, fy + 2.4, fz, 0.72);
+
+  // Detailed Gothic-Futuristic Spires, Columns & Pointed Arches
+  const spireSpecs = [
+    [-4.6, -1.2, 9.6, 0.9], [4.6, -1.2, 9.6, 0.9],
+    [-2.7, -2.9, 13.0, 1.0], [2.7, -2.9, 13.0, 1.0],
+    [-6.4, -0.2, 6.8, 0.72], [6.4, -0.2, 6.8, 0.72],
+    [-1.4, -4.2, 10.8, 0.75], [1.4, -4.2, 10.8, 0.75]
+  ];
+  for (const [sx, sz, sh, sr] of spireSpecs) {
+    // Plinth & fluted shaft
+    add(g, box(sr * 1.65, 1.2, sr * 1.65), trimMarble, sx, 1.5, sz);
+    add(g, tube(sr * 0.62, sr * 0.85, sh * 0.62, 12), marbleMat, sx, sh * 0.31 + 1.8, sz);
+    // Gold molding collars
+    add(g, tube(sr * 0.78, sr * 0.78, 0.2, 12), goldMat, sx, sh * 0.62 + 1.8, sz);
+    add(g, tube(sr * 0.92, sr * 0.92, 0.16, 12), goldMat, sx, 2.15, sz);
+    // Glowing cyan energy slits
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      add(g, box(0.12, sh * 0.48, 0.12), cyanLight, sx + Math.cos(a) * sr * 0.7, sh * 0.31 + 1.8, sz + Math.sin(a) * sr * 0.7, false);
     }
+    // Tall faceted gold crown spire & orb finial
+    add(g, cone(sr * 0.68, sh * 0.38, 12), goldMat, sx, sh * 0.62 + sh * 0.19 + 1.9, sz);
+    add(g, tube(0.05, 0.08, 1.1, 8), goldMat, sx, sh + 1.95, sz, false);
+    add(g, ball(0.2, 10), goldGlow, sx, sh + 2.55, sz, false);
+  }
+
+  // Sweeping gothic arch ribs & glowing filigree behind the crystal
+  for (const s of [-1, 1]) {
+    const rib = add(g, new THREE.TorusGeometry(4.9, 0.22, 10, 32, Math.PI * 0.62), marbleMat, s * 1.35, 5.8, -1.9);
+    rib.rotation.z = Math.PI * 0.19;
+    rib.rotation.y = s * 0.38;
+    const goldRib = add(g, new THREE.TorusGeometry(4.72, 0.06, 8, 32, Math.PI * 0.62), goldGlow, s * 1.35, 5.8, -1.85, false);
+    goldRib.rotation.z = Math.PI * 0.19;
+    goldRib.rotation.y = s * 0.38;
+  }
+
+  // Multi-Layered Celestial Diamond Crystal + Orbiting Shards + Jeweled Astrolabe Rings
+  const crystalGroup = new THREE.Group();
+  crystalGroup.position.set(0, 11.4, -0.7);
+  g.add(crystalGroup);
+
+  // Inner bright core
+  const innerCrystal = add(crystalGroup, new THREE.OctahedronGeometry(1.35, 0), light("#dff8ff", 2.2), 0, 0, 0, false);
+  innerCrystal.scale.set(0.9, 1.35, 0.9);
+  // Outer faceted sapphire shell
+  const outerMat = new THREE.MeshPhysicalMaterial({
+    color: "#8ee4ff",
+    emissive: "#2f8fff",
+    emissiveIntensity: 0.9,
+    roughness: 0.06,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.72,
+    flatShading: true
   });
-  const wall = std("#ffffff", { map: stone, bumpMap: stone, bumpScale: 1.5 }), timber = std("#4b2d1c"), windows = [];
-  const glass = canvasTexture(128, 256, (c) => {
-    seed = 11;
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
-      c.fillStyle = `hsl(${rnd(22, 48)},100%,${rnd(55, 76)}%)`; c.fillRect(x * 32, y * 32, 32, 32);
+  const crystal = add(crystalGroup, new THREE.OctahedronGeometry(2.28, 0), outerMat, 0, 0, 0, false);
+  crystal.scale.set(0.95, 1.34, 0.95);
+  // Orbiting mini crystal shards
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const shard = add(crystalGroup, new THREE.OctahedronGeometry(0.28, 0), light("#aeeeff", 2.0), Math.cos(a) * 2.75, Math.sin(a * 2) * 0.9, Math.sin(a) * 2.75, false);
+    shard.scale.set(0.7, 1.6, 0.7);
+  }
+  const crystalHalo = halo(crystalGroup, "#8ce6ff", 12.5, 0, 0, 0, 0.88);
+
+  const makeAstrolabeRing = (rad, tubeR, rx, ry, rz) => {
+    const rg = new THREE.Group();
+    rg.rotation.set(rx, ry, rz);
+    add(rg, new THREE.TorusGeometry(rad, tubeR, 14, 64), goldMat, 0, 0, 0, false);
+    add(rg, new THREE.TorusGeometry(rad, tubeR * 0.34, 8, 64), goldGlow, 0, 0, 0, false);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      add(rg, ball(tubeR * 1.45, 10), i % 2 ? goldGlow : cyanLight, Math.cos(a) * rad, Math.sin(a) * rad, 0, false);
     }
-    c.strokeStyle = "#3a2012"; c.lineWidth = 5;
-    for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(0, i * 32); c.lineTo(128, i * 32); c.stroke(); c.beginPath(); c.moveTo(i * 32, 0); c.lineTo(i * 32, 256); c.stroke(); }
+    crystalGroup.add(rg);
+    return rg;
+  };
+  const ring1 = makeAstrolabeRing(3.7, 0.16, 0.65, 0.2, 0.35);
+  const ring2 = makeAstrolabeRing(4.55, 0.13, -0.55, 0.4, -0.45);
+
+  const beam = add(g, tube(0.22, 0.58, 38, 12), new THREE.MeshBasicMaterial({ color: "#ffe2a6", transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 23, -0.7, false);
+  const lamp = new THREE.PointLight("#82dcff", 50, 30, 1.5);
+  lamp.position.set(0, 6.5, 2.8);
+  g.add(lamp);
+  pool(g, "#72d6ff", 18, 14, 0, 2.8, 0.42);
+
+  return { group: g, crystal, innerCrystal, crystalGroup, crystalHalo, ring1, ring2, fountainJet, beam, lamp };
+}
+
+export function pavilion() {
+  const g = new THREE.Group();
+  const warmGlass = std("#ffc978", { roughness: 0.15, metalness: 0.1, emissive: "#ffb347", emissiveIntensity: 0.85, transparent: true, opacity: 0.76 });
+  const goldGlow = light("#ffd574", 2.2);
+  const warmLamp = light("#ffe39a", 2.6);
+
+  // Stepped circular marble terrace with glowing step rims
+  add(g, tube(6.4, 6.8, 0.22, 36), trimMarble, 0, 0.11, 0, true);
+  add(g, tube(5.7, 6.0, 0.22, 36), marbleMat, 0, 0.32, 0, true);
+  add(g, new THREE.TorusGeometry(6.42, 0.045, 8, 48), goldGlow, 0, 0.22, 0, false).rotation.x = Math.PI / 2;
+  add(g, new THREE.TorusGeometry(5.72, 0.045, 8, 48), goldGlow, 0, 0.43, 0, false).rotation.x = Math.PI / 2;
+
+  // Interior warm floor, counter, tables & glowing chandelier orbs
+  add(g, tube(4.3, 4.3, 0.08, 28), std("#422316"), 0, 0.45, 0, false);
+  for (let i = 0; i < 4; i++) {
+    const a = -0.15 + (i / 3) * Math.PI * 0.85;
+    add(g, ball(0.24, 10), warmLamp, Math.sin(a) * 3.1, 3.25, Math.cos(a) * 3.1, false);
+    add(g, tube(0.03, 0.03, 0.65, 6), goldMat, Math.sin(a) * 3.1, 3.6, Math.cos(a) * 3.1, false);
+  }
+
+  // Curved glass curtain wall + detailed gold mullions & horizontal transoms
+  add(g, new THREE.CylinderGeometry(4.75, 4.75, 3.7, 36, 1, false, -0.35, Math.PI * 1.15), warmGlass, 0, 2.25, 0, false);
+  for (let i = 0; i <= 8; i++) {
+    const a = -0.35 + (i / 8) * Math.PI * 1.15;
+    add(g, box(0.14, 3.8, 0.22), goldMat, Math.sin(a) * 4.82, 2.25, Math.cos(a) * 4.82);
+  }
+  for (const ty of [1.2, 2.6, 3.85]) {
+    const tr = add(g, new THREE.TorusGeometry(4.82, 0.055, 8, 36, Math.PI * 1.15), goldMat, 0, ty, 0, false);
+    tr.rotation.x = Math.PI / 2;
+    tr.rotation.z = -Math.PI * 0.5 + 0.35;
+  }
+
+  // Double-tier cantilevered futuristic roof with illuminated soffit & parapet
+  add(g, tube(6.15, 5.75, 0.36, 40), marbleMat, 0, 4.25, 0, true);
+  add(g, tube(5.1, 5.4, 0.28, 36), trimMarble, 0, 4.56, 0, true);
+  add(g, new THREE.TorusGeometry(6.16, 0.11, 10, 48), goldGlow, 0, 4.22, 0, false).rotation.x = Math.PI / 2;
+  add(g, new THREE.TorusGeometry(5.12, 0.06, 8, 44), goldGlow, 0, 4.68, 0, false).rotation.x = Math.PI / 2;
+
+  // High-res illuminated "★ BCOPZ / FRIEND SELECTION" glass sign
+  const signMap = canvasTexture(1024, 384, (c, W, H) => {
+    c.fillStyle = "rgba(28, 16, 10, 0.94)";
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = "rgba(255, 218, 130, 0.85)";
+    c.lineWidth = 8;
+    c.strokeRect(12, 12, W - 24, H - 24);
+    c.fillStyle = "#ffe8aa";
+    c.textAlign = "center";
+    c.shadowColor = "rgba(255, 200, 90, 0.75)";
+    c.shadowBlur = 18;
+    c.font = '700 46px "Playfair Display", Georgia, serif';
+    c.fillText("★", W / 2, 78);
+    c.font = '700 112px "Playfair Display", Georgia, serif';
+    c.fillText("BCOPZ", W / 2, 202);
+    c.font = '600 44px "Outfit", system-ui, sans-serif';
+    c.fillStyle = "#fff5dc";
+    c.fillText("FRIEND SELECTION", W / 2, 290);
   });
-  const glassMat = new THREE.MeshBasicMaterial({ map: glass, color: new THREE.Color(1.5, 1.35, 1.1) });
-  const arch = (w, h, x, y, z) => {
-    const s = new THREE.Shape();
-    s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - w / 2); s.absarc(0, h - w / 2, w / 2, 0, Math.PI, false); s.lineTo(-w / 2, 0);
-    const geo = new THREE.ShapeGeometry(s, 16), uv = geo.attributes.uv, p = geo.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h);
-    windows.push(add(g, geo, glassMat, x, y, z, false));
-    add(g, new THREE.TorusGeometry(w / 2 + 0.05, 0.07, 6, 18, Math.PI), timber, x, y + h - w / 2, z, false);
-    add(g, box(w + 0.25, 0.14, 0.2), snowMat, x, y - 0.05, z);
-  };
-  const roof = (w, h, d, x, y, z) => {
-    const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
-    add(g, new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }), wall, x, y, z - d / 2);
-    const len = Math.hypot(w / 2, h) + 0.25, a = Math.atan2(h, w / 2);
-    for (const side of [-1, 1]) {
-      const slab = add(g, box(len, 0.22, d + 0.4), snowMat, x + side * w / 4, y + h / 2 + 0.08, z);
-      slab.rotation.z = -side * a;
-      const edge = [];
-      for (let t = 0; t <= 1; t += 0.07) edge.push(V(x + side * (w / 2) * (1 - t), y + h * t - 0.05, z + d / 2 + 0.25));
-      bulbs(g, edge, "#ffd27a", 0.05);
+  add(g, box(4.5, 1.65, 0.14), new THREE.MeshBasicMaterial({ map: signMap }), 2.55, 2.75, 4.25, false).rotation.y = 0.55;
+
+  // Outdoor cafe bistro tables with glowing table lamps
+  for (const [tx, tz] of [[5.6, 2.8], [4.2, 5.1], [6.2, 0.4]]) {
+    add(g, tube(0.42, 0.42, 0.06, 16), marbleMat, tx, 0.82, tz, false);
+    add(g, tube(0.06, 0.22, 0.8, 10), goldMat, tx, 0.4, tz, false);
+    add(g, ball(0.09, 8), warmLamp, tx, 0.94, tz, false);
+  }
+
+  // Two detailed golden-lit courtyard trees flanking the pavilion
+  addDetailedTree(g, 5.7, 0.2, 5.2, 0.88, "#4c3222", [{ color: "#1d5e3f", emissive: "#523a12", ei: 0.2 }, { color: "#27704c" }], "#ffd578");
+  addDetailedTree(g, -0.6, 0.2, 6.2, 0.78, "#4c3222", [{ color: "#1d5e3f", emissive: "#523a12", ei: 0.2 }, { color: "#27704c" }], "#ffd578");
+
+  const glow = new THREE.PointLight("#ffc66d", 32, 18, 1.6);
+  glow.position.set(2.8, 2.4, 5.4);
+  g.add(glow);
+  pool(g, "#ffc468", 10, 9, 2.6, 4.8, 0.48);
+  return { group: g, glow };
+}
+
+export function skyGarden() {
+  const g = new THREE.Group();
+  const wfMap = makeWaterfallTexture();
+  const rock = std("#38395d", { roughness: 0.88, flatShading: true });
+  const grass = std("#1e6245", { roughness: 0.75 });
+  const cyanCrystal = light("#7ce6ff", 2.2);
+  const goldGlow = light("#ffd574", 2.2);
+
+  // Craggy layered island underside + crystal veins
+  addCraggyIslandBase(g, 5.5, 6.8, rock, cyanCrystal);
+  add(g, tube(5.7, 5.4, 0.5, 28), marbleMat, 0, 0.18, 0, true);
+  add(g, tube(5.2, 5.2, 0.22, 28), grass, 0, 0.48, 0, false);
+  add(g, new THREE.TorusGeometry(5.72, 0.09, 10, 42), goldGlow, 0, 0.45, 0, false).rotation.x = Math.PI / 2;
+
+  // Perimeter marble & gold garden gazebo pillars
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI * 0.75 + (i / 5) * Math.PI * 1.1;
+    add(g, tube(0.12, 0.15, 1.5, 10), trimMarble, Math.cos(a) * 4.8, 1.25, Math.sin(a) * 4.8, false);
+    add(g, ball(0.14, 8), goldGlow, Math.cos(a) * 4.8, 2.08, Math.sin(a) * 4.8, false);
+  }
+
+  // Hero Bioluminescent Blossom Sky Tree with twisted limbs & 36+ blossom clusters
+  addDetailedTree(g, -0.3, 0.5, -0.4, 1.75, "#563222", [
+    { color: "#ea94dc", emissive: "#7c2672", ei: 0.45 },
+    { color: "#f6b2ec", emissive: "#943586", ei: 0.4 },
+    { color: "#d677c8", emissive: "#6b1f62", ei: 0.35 }
+  ], "#ffd578");
+  halo(g, "#ffd478", 8.0, -0.2, 4.4, 0.2, 0.68);
+
+  // Multi-layer cascading waterfall with foaming lip & mist halo
+  const wfMat = new THREE.MeshBasicMaterial({ map: wfMap, transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const wf1 = add(g, new THREE.PlaneGeometry(2.3, 10.2, 4, 8), wfMat, -1.6, -4.7, 4.4, false);
+  wf1.rotation.y = -0.35;
+  const wf2 = add(g, new THREE.PlaneGeometry(1.5, 9.6, 4, 8), wfMat, -1.45, -4.5, 4.55, false);
+  wf2.rotation.y = -0.35;
+  halo(g, "#a6f0ff", 4.2, -1.6, 0.15, 4.5, 0.65);
+
+  // Detailed Curved Spiral Sky-Bridge with individual marble steps, dual gold balusters & handrails
+  const curve = new THREE.CatmullRomCurve3([
+    V(-3.4, 0.35, 3.8),
+    V(-6.8, -0.8, 5.4),
+    V(-9.4, -2.5, 3.6),
+    V(-11.2, -4.3, 0.6)
+  ]);
+  const bridgeDeck = add(g, new THREE.TubeGeometry(curve, 32, 0.72, 10, false), marbleMat, 0, 0, 0, false);
+  bridgeDeck.scale.y = 0.24;
+
+  const steps = 22;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const pt = curve.getPoint(t);
+    const tan = curve.getTangent(t);
+    const side = V(-tan.z, 0, tan.x).normalize();
+    // Individual marble step riser
+    const stepBox = add(g, box(1.38, 0.14, 0.44), trimMarble, pt.x, pt.y + 0.08, pt.z, false);
+    stepBox.rotation.y = Math.atan2(tan.x, tan.z);
+    if (i % 2 === 0) {
+      for (const s of [-1, 1]) {
+        const bx = pt.x + side.x * s * 0.66, bz = pt.z + side.z * s * 0.66;
+        add(g, tube(0.035, 0.045, 0.55, 6), goldMat, bx, pt.y + 0.36, bz, false);
+        if (i % 4 === 0) add(g, ball(0.065, 8), goldGlow, bx, pt.y + 0.68, bz, false);
+      }
     }
-  };
-  add(g, box(5, 3.6, 3.6), wall, 0, 1.8, 0); roof(5.2, 2.2, 3.8, 0, 3.6, 0);
-  add(g, box(2.2, 6, 2.2), wall, 0, 3, 1.2); roof(2.4, 2, 2.4, 0, 6, 1.2);
-  add(g, box(2.2, 2.4, 2.6), wall, -3.4, 1.2, 0); roof(2.4, 1.3, 2.8, -3.4, 2.4, 0);
-  arch(1.1, 1.9, 0, 0.1, 2.33); arch(0.8, 1.7, 0, 3.4, 2.33); arch(0.7, 1.5, -1.75, 0.9, 1.82); arch(0.7, 1.5, 1.75, 0.9, 1.82); arch(0.7, 1.2, -3.4, 0.6, 1.32);
-  add(g, box(0.18, 1.5, 0.18), light("#ffd978", 2.8), 0, 8.7, 1.2, false);
-  add(g, box(0.85, 0.18, 0.18), light("#ffd978", 2.8), 0, 8.95, 1.2, false);
-  halo(g, "#ffd978", 2.6, 0, 8.85, 1.3);
-  add(g, box(0.6, 1.8, 0.6), wall, 1.7, 5, -0.8); add(g, box(0.8, 0.2, 0.8), snowMat, 1.7, 5.95, -0.8);
-  const glow = new THREE.PointLight("#ffab45", 26, 14, 1.8); glow.position.set(0, 2, 4.2); g.add(glow);
-  for (const [x, z, w, d] of [[0, 4.6, 3, 5], [-2.2, 3.6, 2.2, 3.6], [2.2, 3.6, 2.2, 3.6]]) pool(g, "#ff9f35", w, d, x, z, 0.5);
-  return { group: g, glow, glassMat, chimney: V(1.7, 6.1, -0.8) };
+  }
+  // Continuous curved handrails on both sides
+  for (const s of [-1, 1]) {
+    const railPts = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16, pt = curve.getPoint(t), tan = curve.getTangent(t);
+      const side = V(-tan.z, 0, tan.x).normalize();
+      railPts.push(V(pt.x + side.x * s * 0.66, pt.y + 0.62, pt.z + side.z * s * 0.66));
+    }
+    add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts), 24, 0.05, 6, false), goldGlow, 0, 0, 0, false);
+  }
+
+  return { group: g, wfMap };
+}
+
+export function floatingIslands() {
+  const g = new THREE.Group();
+  const wfMap = makeWaterfallTexture();
+  const rock = std("#383a60", { roughness: 0.88, flatShading: true });
+  const grass = std("#1e5b44", { roughness: 0.78 });
+  const goldGlow = light("#ffd574", 2.1);
+  const cyanCrystal = light("#7ce6ff", 2.2);
+  const islands = [];
+
+  const specs = [
+    [-22, 11.5, -36, 1.35, true],
+    [-13, 18.8, -52, 0.95, false],
+    [14, 19.6, -48, 1.18, true],
+    [25, 13.8, -38, 0.88, false]
+  ];
+  for (const [x, y, z, s, hasWf] of specs) {
+    const isl = new THREE.Group();
+    isl.position.set(x, y, z);
+    isl.scale.setScalar(s);
+    isl.userData.baseY = y;
+    isl.userData.phase = x * 0.3;
+
+    addCraggyIslandBase(isl, 3.7, 5.4, rock, cyanCrystal);
+    add(isl, tube(3.8, 3.5, 0.45, 22), marbleMat, 0, 0.15, 0, false);
+    add(isl, tube(3.4, 3.4, 0.18, 22), grass, 0, 0.42, 0, false);
+    add(isl, new THREE.TorusGeometry(3.82, 0.06, 8, 28), goldGlow, 0, 0.38, 0, false).rotation.x = Math.PI / 2;
+
+    // Multi-towered miniature citadel & spires
+    for (const [tx, tz, th, tr] of [[0, 0, 3.6, 0.85], [-1.45, 0.5, 2.4, 0.55], [1.35, -0.4, 2.7, 0.6]]) {
+      add(isl, tube(tr * 0.8, tr, th, 10), marbleMat, tx, th * 0.5 + 0.4, tz, false);
+      add(isl, cone(tr * 0.95, th * 0.55, 10), goldMat, tx, th + th * 0.27 + 0.4, tz, false);
+      add(isl, ball(0.18, 8), goldGlow, tx, th + th * 0.56 + 0.45, tz, false);
+      add(isl, box(0.14, th * 0.5, 0.14), cyanCrystal, tx, th * 0.5 + 0.4, tz + tr * 0.85, false);
+    }
+    if (hasWf) {
+      add(isl, new THREE.PlaneGeometry(1.45, 9.0), new THREE.MeshBasicMaterial({ map: wfMap, transparent: true, opacity: 0.88, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }), 0.2, -4.2, 3.4, false);
+      halo(isl, "#9ceeff", 3.2, 0.2, 0.1, 3.4, 0.55);
+    }
+    g.add(isl);
+    islands.push(isl);
+  }
+  return { group: g, islands };
 }
 
 export function streetLamp() {
-  const g = new THREE.Group(), iron = shared("iron", () => std("#1c2230", { metalness: 0.85, roughness: 0.35 }));
-  add(g, tube(0.18, 0.28, 0.35), iron, 0, 0.17, 0); add(g, tube(0.06, 0.09, 3.2), iron, 0, 1.9, 0);
-  add(g, box(0.36, 0.48, 0.36), shared("lampGlass", () => light("#ffcf78", 2.3)), 0, 3.7, 0, false);
-  for (const x of [-0.2, 0.2]) for (const z of [-0.2, 0.2]) add(g, box(0.05, 0.55, 0.05), iron, x, 3.7, z);
-  add(g, cone(0.4, 0.3, 4), iron, 0, 4.1, 0).rotation.y = Math.PI / 4;
-  add(g, ball(0.2), snowMat, 0, 4.22, 0).scale.y = 0.45;
-  halo(g, "#ffb54d", 2.4, 0, 3.7, 0, 0.6);
-  pool(g, "#ffac42", 6.5, 6.5, 0, 0, 0.42);
-  return g;
-}
-
-export function snowman() {
-  const g = new THREE.Group(), white = std("#f4f8ff", { roughness: 0.55 }), coal = std("#14161c", { roughness: 0.45 }), red = std("#b51724");
-  add(g, ball(0.95, 26), white, 0, 0.82, 0); add(g, ball(0.66, 24), white, 0, 1.95, 0);
-  const head = new THREE.Group(); head.position.y = 2.82; g.add(head);
-  add(head, ball(0.47, 24), white);
-  for (const x of [-0.16, 0.16]) add(head, ball(0.06, 8), coal, x, 0.1, 0.43);
-  add(head, cone(0.09, 0.55, 10), std("#f07a1f"), 0, -0.02, 0.66).rotation.x = Math.PI / 2;
-  for (let i = -3; i <= 3; i++) add(head, ball(0.03, 6), coal, i * 0.065, -0.2 + Math.abs(i) * 0.02, 0.42);
-  const hat = new THREE.Group(); hat.position.y = 0.36; head.add(hat);
-  add(hat, tube(0.5, 0.5, 0.07, 24), coal, 0, 0.02, 0); add(hat, tube(0.3, 0.32, 0.55, 24), coal, 0, 0.32, 0); add(hat, tube(0.325, 0.33, 0.12, 24), red, 0, 0.14, 0);
-  add(g, new THREE.TorusGeometry(0.43, 0.13, 10, 24), red, 0, 2.43, 0).rotation.x = Math.PI / 2;
-  add(g, box(0.24, 0.85, 0.12), red, 0.25, 2, 0.6).rotation.set(-0.12, 0, 0.12);
-  for (const y of [2.1, 1.8, 1.25]) add(g, ball(0.07, 8), coal, 0, y, y > 1.5 ? 0.66 : 0.9);
-  for (const s of [-1, 1]) add(g, tube(0.03, 0.045, 1.1, 6), std("#4a2f1c"), s * 0.95, 2.1, 0).rotation.z = -s * 1.05;
-  return { group: g, head, hat };
-}
-
-function plank(text, w, h, font) {
-  const map = canvasTexture(512, Math.round((512 * h) / w), (c, W, H) => {
-    seed = text.length;
-    c.fillStyle = "#74451f"; c.fillRect(0, 0, W, H);
-    for (let i = 0; i < 40; i++) { c.strokeStyle = `rgba(40,20,8,${rnd(0.1, 0.45)})`; c.lineWidth = rnd(1, 4); c.beginPath(); const y = rnd(0, H); c.moveTo(0, y); c.bezierCurveTo(W / 3, y + rnd(-9, 9), W / 1.5, y + rnd(-9, 9), W, y); c.stroke(); }
-    c.fillStyle = "#fff3da"; c.textAlign = "center"; c.textBaseline = "middle"; c.shadowColor = "#000a"; c.shadowBlur = 6;
-    let size = font;
-    do c.font = `700 ${size--}px Playfair, Georgia, serif`; while (c.measureText(text).width > W - 40);
-    c.fillText(text, W / 2, H / 2 + 6);
-  });
-  const g = new THREE.Group(), wood = std("#5d371b");
-  const face = new THREE.MeshStandardMaterial({ map, roughness: 0.8, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.22 });
-  add(g, box(w, h, 0.18), [wood, wood, wood, wood, face, wood]);
-  add(g, box(w + 0.1, 0.1, 0.26), snowMat, 0, h / 2 + 0.03, 0);
-  return g;
-}
-export function signpost() {
   const g = new THREE.Group();
-  add(g, tube(0.13, 0.17, 3.9), std("#4e2f19"), 0, 1.95, -0.14);
-  ["Merry Christmas ♡", "Spread Love ♥", "Share Happiness ☺", "Be Kind ♥"].forEach((t, i) => {
-    const p = plank(t, i ? 2.7 : 3.3, i ? 0.55 : 0.8, i ? 58 : 70);
-    p.position.set(0, i ? 2.75 - (i - 1) * 0.68 : 3.6, 0); p.rotation.z = [-0.03, 0.04, -0.03, 0.035][i];
-    g.add(p);
-  });
-  return g;
-}
-
-export function gifts() {
-  const g = new THREE.Group();
-  const specs = [[0, 0, 1.2, "#b51624", "#ffd36b"], [1.25, 0.4, 0.8, "#1d7a52", "#fff4d6"], [-1.1, 0.5, 0.75, "#d99a2b", "#a4141f"], [0.55, 1.1, 0.55, "#274c9a", "#ffd36b"]];
-  for (const [x, z, s, c, r] of specs) {
-    const b = new THREE.Group(), wrap = std(c, { roughness: 0.35, metalness: 0.3 }), rib = std(r, { roughness: 0.25, metalness: 0.7 });
-    add(b, box(s, s * 0.85, s), wrap, 0, s * 0.43, 0); add(b, box(s * 1.04, s * 0.87, s * 0.18), rib, 0, s * 0.43, 0); add(b, box(s * 0.18, s * 0.87, s * 1.04), rib, 0, s * 0.43, 0);
-    for (const k of [-1, 1]) add(b, new THREE.TorusGeometry(s * 0.17, s * 0.05, 8, 16), rib, k * s * 0.15, s * 0.95, 0).rotation.z = k * 0.9;
-    b.position.set(x, 0, z); b.rotation.y = x * 0.4; g.add(b);
+  const baseMat = shared("futGold", () => std("#c9963f", { metalness: 0.88, roughness: 0.25 }));
+  const glass = shared("bollardGlass", () => light("#ffe394", 2.6));
+  add(g, tube(0.24, 0.32, 0.24, 16), trimMarble, 0, 0.12, 0);
+  add(g, tube(0.16, 0.22, 0.26, 16), baseMat, 0, 0.36, 0);
+  add(g, tube(0.08, 0.11, 2.05, 14), baseMat, 0, 1.5, 0);
+  add(g, tube(0.19, 0.19, 0.12, 16), baseMat, 0, 2.5, 0);
+  add(g, tube(0.16, 0.16, 0.72, 16), glass, 0, 2.9, 0, false);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    add(g, box(0.04, 0.74, 0.04), baseMat, Math.cos(a) * 0.18, 2.9, Math.sin(a) * 0.18, false);
   }
-  const iron = std("#241a12", { metalness: 0.8, roughness: 0.4 }), L = new THREE.Group(); L.position.set(-0.1, 0, 1.6); g.add(L);
-  add(L, box(0.6, 0.1, 0.6), iron, 0, 0.05, 0); add(L, box(0.6, 0.1, 0.6), iron, 0, 0.9, 0); add(L, cone(0.42, 0.3, 4), iron, 0, 1.1, 0).rotation.y = Math.PI / 4;
-  for (const x of [-0.26, 0.26]) for (const z of [-0.26, 0.26]) add(L, box(0.05, 0.85, 0.05), iron, x, 0.47, z);
-  add(L, tube(0.1, 0.1, 0.3), std("#fff2cf"), 0, 0.25, 0);
-  const flame = add(L, ball(0.09, 10), light("#ffb02e", 4), 0, 0.5, 0, false); flame.scale.y = 1.8;
-  halo(L, "#ff9d2e", 1.8, 0, 0.5, 0, 0.7);
-  const lamp = new THREE.PointLight("#ff9a3c", 9, 7, 1.8); lamp.position.set(0, 0.8, 0.5); L.add(lamp);
-  return { group: g, flame, lamp };
-}
-
-export function fence(length) {
-  const g = new THREE.Group(), wood = shared("fence", () => std("#5b3a22")), n = Math.max(2, Math.round(length / 1.3)), lights = [];
-  for (let i = 0; i <= n; i++) {
-    const x = (i / n) * length;
-    add(g, box(0.18, 0.95, 0.18), wood, x, 0.47, 0); add(g, ball(0.14, 8), snowMat, x, 0.97, 0).scale.y = 0.6;
-    if (i < n) {
-      for (const y of [0.38, 0.72]) add(g, box(length / n, 0.11, 0.08), wood, x + length / n / 2, y, 0);
-      for (let k = 0; k < 8; k++) { const t = k / 8; lights.push(V(x + t * length / n, 0.86 - Math.sin(t * Math.PI) * 0.28, 0.13)); }
-    }
-  }
-  bulbs(g, lights, "#ffc76a", 0.045);
-  return g;
-}
-
-export function emblem() {
-  const g = new THREE.Group(), font = new Font(fontData);
-  const geo = new TextGeometry("BCOPZ", { font, size: 1.15, depth: 0.38, curveSegments: 8, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.045, bevelSegments: 3 });
-  geo.center();
-  const gold = new THREE.MeshStandardMaterial({ color: "#ffd98a", metalness: 0.9, roughness: 0.27, emissive: "#8a5a14", emissiveIntensity: 0.55, envMapIntensity: 2 });
-  add(g, geo, gold, 0, 0.82, 0);
-  add(g, box(5.2, 0.24, 0.9), snowMat, 0, 0.1, 0);
-  seed = 41;
-  const leaf = new THREE.MeshStandardMaterial({ color: "#1f6a34", roughness: 0.45 }), berry = std("#cf1f2e", { roughness: 0.25, metalness: 0.2 });
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 9; i++) {
-      const l = add(g, ball(0.36, 10), leaf, s * (2.6 + rnd(-0.25, 0.45)), 0.35 + rnd(-0.1, 0.5), rnd(-0.1, 0.35));
-      l.scale.set(1, 0.42, 0.14); l.rotation.z = rnd(-1.3, 1.3);
-    }
-    for (let i = 0; i < 4; i++) add(g, ball(0.12, 10), berry, s * (2.55 + rnd(-0.2, 0.2)), 0.45 + rnd(-0.15, 0.2), 0.45);
-  }
-  const ribbon = plank("✦ MERRY CHRISTMAS ✦", 3.4, 0.42, 40);
-  ribbon.position.set(0, 0.12, 0.62); g.add(ribbon);
+  add(g, cone(0.27, 0.26, 16), baseMat, 0, 3.38, 0);
+  add(g, ball(0.08, 8), glass, 0, 3.55, 0, false);
+  halo(g, "#ffcb6e", 3.0, 0, 2.9, 0, 0.65);
+  pool(g, "#ffc060", 7.8, 7.8, 0, 0, 0.48);
   return g;
 }
 
 export function sleigh() {
-  const g = new THREE.Group(), dark = new THREE.MeshBasicMaterial({ color: "#1a1020", fog: false });
-  const part = (geo, x, y, rz = 0, sx = 1, sy = 1) => { const m = new THREE.Mesh(geo, dark); m.position.set(x, y, 0); m.rotation.z = rz; m.scale.set(sx, sy, 0.3); g.add(m); return m; };
+  const g = new THREE.Group(), dark = new THREE.MeshBasicMaterial({ color: "#ffe29a", fog: false });
+  const part = (geo, x, y, rz = 0, sx = 1, sy = 1) => {
+    const m = new THREE.Mesh(geo, dark);
+    m.position.set(x, y, 0);
+    m.rotation.z = rz;
+    m.scale.set(sx, sy, 0.3);
+    g.add(m);
+    return m;
+  };
   const s = new THREE.Shape();
-  s.moveTo(-1.5, 0.9); s.quadraticCurveTo(-1.3, 0, -0.4, 0); s.lineTo(0.7, 0); s.quadraticCurveTo(1.4, 0.2, 1.2, 0.8); s.quadraticCurveTo(0.6, 0.4, -0.5, 0.55); s.lineTo(-1.5, 0.9);
+  s.moveTo(-1.5, 0.9); s.quadraticCurveTo(-1.3, 0, -0.4, 0); s.lineTo(0.7, 0);
+  s.quadraticCurveTo(1.4, 0.2, 1.2, 0.8); s.quadraticCurveTo(0.6, 0.4, -0.5, 0.55); s.lineTo(-1.5, 0.9);
   part(new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }), 0, 0);
   part(new THREE.TorusGeometry(1.5, 0.06, 6, 24, Math.PI * 0.55), 0, 1.2, Math.PI * 1.22);
   part(ball(0.42), -0.3, 0.85); part(ball(0.24), -0.15, 1.38); part(cone(0.2, 0.5, 8), -0.35, 1.65, 0.7); part(ball(0.45), -1.05, 1.05);
   const legs = [];
   for (let i = 0; i < 3; i++) {
     const x = 2.7 + i * 1.8;
-    part(ball(0.4), x, 0.7, 0, 1.5, 0.8); part(tube(0.12, 0.18, 0.7, 8), x + 0.55, 1.05, -0.6); part(ball(0.2), x + 0.8, 1.4, 0, 1.4, 1);
+    part(ball(0.4), x, 0.7, 0, 1.5, 0.8);
+    part(tube(0.12, 0.18, 0.7, 8), x + 0.55, 1.05, -0.6);
+    part(ball(0.2), x + 0.8, 1.4, 0, 1.4, 1);
     for (const k of [-1, 1]) part(tube(0.025, 0.035, 0.55, 5), x + 0.75 + k * 0.1, 1.8, -k * 0.45);
     for (const k of [-0.35, 0.3]) legs.push(part(tube(0.05, 0.05, 0.75, 6), x + k, 0.25, k * 2));
     part(box(1.3, 0.03, 0.05), x - 0.95, 0.75);
   }
-  halo(g, "#ff4a3d", 0.8, 8.7 - 1.6 + 0.3, 1.35, 0.3, 1);
+  halo(g, "#ffd474", 1.2, 7.4, 1.35, 0.3, 1);
   return { group: g, legs };
 }

@@ -3,135 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Christmas Friend Selection • BCOPZ • B.Com Banking & Insurance</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Christmas Friend Selection • BCOPZ • Futuristic Sky Citadel</title>
+  <link rel="stylesheet" href="styles.css?v=futuristic4" />
 </head>
 <body>
   <!-- Fullscreen Virtual Christmas Village World -->
   <main class="world-stage">
     <canvas id="worldCanvas" aria-label="Interactive 3D Christmas village with walking Santas"></canvas>
 
-    <!-- Top Navigation Bar (Reference Layout) -->
+    <!-- Top-Left Brand Lockup (Futuristic Celestial Gold Typography) -->
+    <header class="hero-header">
+      <div class="sr-only-eyebrow" aria-hidden="true">
+        <span id="deptPill">DEPARTMENT OF COMMERCE • B.COM BANKING AND INSURANCE • <span class="bcopz-badge">BCOPZ</span></span>
+        <span id="brandDeptSub">Department of Commerce</span>
+        <span id="brandCourseSub">B.Com Banking and Insurance</span>
+        <span id="cornerNote">Let's make this Christmas more special together ♡</span>
+      </div>
+
+      <div class="brand-lockup-row">
+        <div class="brand-emblem-wrap" aria-hidden="true">
+          <svg class="hero-swoosh-arc" viewBox="0 0 210 42" fill="none">
+            <defs>
+              <linearGradient id="swooshGold" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stop-color="rgba(255,214,120,0)"/>
+                <stop offset="55%" stop-color="rgba(255,226,148,0.9)"/>
+                <stop offset="100%" stop-color="#fff6cf"/>
+              </linearGradient>
+            </defs>
+            <path d="M8 32 C54 8, 125 6, 178 24" stroke="url(#swooshGold)" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M52 6 L54.6 12.4 L61 15 L54.6 17.6 L52 24 L49.4 17.6 L43 15 L49.4 12.4 Z" fill="#fff4c2"/>
+          </svg>
+          <svg class="brand-people-svg" viewBox="0 0 36 28" fill="currentColor">
+            <circle cx="18" cy="8" r="4.5"/>
+            <path d="M10 24c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z"/>
+            <circle cx="8" cy="11" r="3.4" opacity="0.85"/>
+            <path d="M2 24c0-3.4 2.7-6 6-6 1.3 0 2.5.4 3.4 1.1-1.3 1.4-2.1 3.1-2.2 4.9H2z" opacity="0.85"/>
+            <circle cx="28" cy="11" r="3.4" opacity="0.85"/>
+            <path d="M34 24c0-3.4-2.7-6-6-6-1.3 0-2.5.4-3.4 1.1 1.3 1.4 2.1 3.1 2.2 4.9H34z" opacity="0.85"/>
+          </svg>
+        </div>
+        <h1 class="main-title" id="mainTitle">BCOPZ</h1>
+      </div>
+
+      <div class="sub-script" id="subScript">Christmas Friend Selection</div>
+      <div class="tagline-row">
+        <span class="sub-script-rule" aria-hidden="true"></span>
+        <p class="hero-tagline" id="heroTagline">Find your perfect Christmas friend!</p>
+        <span class="sub-script-rule" aria-hidden="true"></span>
+      </div>
+    </header>
+
+    <!-- Top-Right Action Pill (Futuristic Cosmic Sapphire & Gold) -->
     <nav class="top-nav-bar" aria-label="Primary navigation">
       <div class="nav-pill">
-        <div class="nav-brand">
-          <div class="brand-monogram" aria-hidden="true">
-            <span class="brand-letter">B</span>
-            <svg class="brand-hat" viewBox="0 0 64 48" width="24" height="18">
-              <path d="M8 34 C14 8, 42 4, 56 22 C49 26, 44 26, 45 34 Z" fill="#d62828" stroke="#800f18" stroke-width="2"/>
-              <circle cx="56" cy="23" r="6" fill="#fffaf0"/>
-              <rect x="4" y="31" width="44" height="10" rx="5" fill="#fffaf0"/>
-            </svg>
-          </div>
-          <div class="brand-text">
-            <span class="brand-name">BCOPZ</span>
-            <span class="brand-sub">Virtual Santa Experience</span>
-          </div>
-        </div>
+        <button class="nav-icon-circle" id="musicBtn" title="Toggle festive music box" aria-label="Toggle music">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </button>
+
+        <button class="nav-icon-circle is-sfx-on" id="sfxBtn" title="Toggle sound effects" aria-label="Toggle sound effects">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
 
         <span class="nav-divider" aria-hidden="true"></span>
 
-        <div class="nav-links">
-          <button class="nav-item active" type="button" id="homeNavBtn" onclick="document.getElementById('resetCamBtn').click()">
-            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
-            <span class="btn-label">Home</span>
-          </button>
-          <button class="nav-item" id="rosterBtn" title="View participants &amp; remaining Santas">
-            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
-            <span class="btn-label">Friend Selection</span>
-            <span class="nav-count-pill"><span class="dot-live"></span><strong id="remainingCount">65</strong>/<strong id="totalCount">65</strong></span>
-          </button>
-          <div class="theme-picker-wrap">
-            <button class="nav-item" id="themeBtn" title="Switch poster Christmas theme">
-              <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <span class="btn-label">Themes</span>
-            </button>
-            <div class="theme-popover hidden" id="themePopover">
-              <div class="theme-popover-title">Poster Themes</div>
-              <button class="theme-option active" data-theme="classic">
-                <span class="swatch sw-classic"></span> Midnight Poster Classic
-              </button>
-              <button class="theme-option" data-theme="candlelight">
-                <span class="swatch sw-candle"></span> Golden Candlelight
-              </button>
-              <button class="theme-option" data-theme="frost">
-                <span class="swatch sw-frost"></span> Starry Frost &amp; Aurora
-              </button>
-              <button class="theme-option" data-theme="crimson">
-                <span class="swatch sw-crimson"></span> Royal Holly &amp; Crimson
-              </button>
-            </div>
-          </div>
-          <button class="nav-item" id="musicBtn" title="Toggle festive music box">
-            <span class="nav-ico" id="musicIcon" aria-hidden="true">
-              <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-            </span>
-            <span class="btn-label">Music</span>
-          </button>
-          <button class="nav-item" id="manageBtn" title="Add/remove members &amp; upload photos">
-            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span class="btn-label" id="manageBtnLabel">Manage (65)</span>
-          </button>
-          <button class="nav-item nav-item-reset" id="resetStartBtn" title="Reset selection from the beginning">
-            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-            <span class="btn-label">Reset</span>
-          </button>
-        </div>
-      </div>
+        <button class="nav-item" id="randomPickBtn" title="Randomly select an unrevealed Santa">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/></svg>
+          <span class="btn-label">Random Pick</span>
+        </button>
 
-      <div class="top-right-actions">
-        <button class="nav-gold-btn" type="button" onclick="document.getElementById('resetCamBtn').click()" title="Reset camera view">
-          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span class="btn-label">Reset View</span>
+        <button class="nav-item" id="rosterBtn" title="View all participants &amp; remaining Santas">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="btn-label">View All</span>
+          <span class="nav-count-pill"><span class="dot-live"></span><strong id="remainingCount">65</strong><span class="count-sep">/</span><strong id="totalCount">65</strong></span>
+        </button>
+
+        <span class="nav-divider" aria-hidden="true"></span>
+
+        <button class="nav-icon-circle nav-manage-circle" id="manageBtn" title="Manage members &amp; upload photos">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="sr-only-eyebrow" id="manageBtnLabel">Manage (65)</span>
+        </button>
+
+        <div class="theme-picker-wrap">
+          <button class="nav-icon-circle" id="themeBtn" title="Switch sky &amp; citadel theme" aria-label="Themes">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+          <div class="theme-popover hidden" id="themePopover">
+            <div class="theme-popover-title">Celestial Themes</div>
+            <button class="theme-option active" data-theme="classic">
+              <span class="swatch sw-classic"></span> Celestial Crystal Citadel
+            </button>
+            <button class="theme-option" data-theme="candlelight">
+              <span class="swatch sw-candle"></span> Golden Horizon Dusk
+            </button>
+            <button class="theme-option" data-theme="frost">
+              <span class="swatch sw-frost"></span> Starry Frost &amp; Aurora
+            </button>
+            <button class="theme-option" data-theme="crimson">
+              <span class="swatch sw-crimson"></span> Cosmic Rose &amp; Gold
+            </button>
+          </div>
+        </div>
+
+        <button class="nav-icon-circle nav-item-reset" id="resetStartBtn" title="Reset selection from the beginning" aria-label="Reset">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         </button>
       </div>
     </nav>
 
-    <!-- Top-Left Hero Lockup -->
-    <header class="hero-header">
-      <div class="dept-eyebrow">
-        <span class="eyebrow-line"></span>
-        <span class="dept-pill" id="deptPill">DEPARTMENT OF COMMERCE • B.COM BANKING AND INSURANCE • <span class="bcopz-badge">BCOPZ</span></span>
-        <span class="eyebrow-line"></span>
-      </div>
-      <div class="title-lockup">
-        <h1 class="main-title" id="mainTitle">Christmas</h1>
-        <span class="title-sparkle" aria-hidden="true">✦</span>
-      </div>
-      <div class="sub-script" id="subScript">Friend Selection</div>
-      <p class="hero-tagline" id="heroTagline">✦ Tap a Santa to discover our Christmas Friend! ✦</p>
-
-      <button class="hero-cta-btn" id="randomPickBtn" title="Randomly select an unrevealed Santa">
-        <svg class="cta-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        <span>Start Selection</span>
-        <span class="cta-arrow" aria-hidden="true">→</span>
-      </button>
-    </header>
-
-    <!-- Top-Right Corner Note Card -->
-    <aside class="top-right-note-wrap">
-      <div class="corner-note-card">
-        <svg class="note-snowflake-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
-        <div class="corner-note" id="cornerNote">Let's make this Christmas more special together! ♡</div>
-      </div>
-    </aside>
-
-    <!-- Bottom-Left Call To Action Pill -->
+    <!-- Bottom-Center Ornate Futuristic Instruction Pill -->
     <div class="bottom-cta-wrap" id="bottomCta">
       <div class="cta-pill">
-        <svg class="cta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-        <span id="ctaText">Tap any Santa to reveal the person!</span>
+        <svg class="cta-star-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1l2.4 7.6L22 11l-7.6 2.4L12 21l-2.4-7.6L2 11l7.6-2.4z"/></svg>
+        <span id="ctaText">Hover over a Santa to select your friend!</span>
+        <span class="cta-sparkles" aria-hidden="true">✦</span>
       </div>
     </div>
 
-    <!-- Bottom-Right Camera Controls -->
-    <div class="camera-controls">
-      <button class="cam-btn" id="zoomInBtn" title="Zoom in">+</button>
-      <button class="cam-btn" id="zoomOutBtn" title="Zoom out">−</button>
-      <button class="cam-btn cam-reset" id="resetCamBtn" title="Reset camera view">
-        <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span>Reset Camera</span>
-      </button>
+    <!-- Bottom-Right Futuristic Landmark Teleports & Camera Controls -->
+    <div class="bottom-right-hud">
+      <div class="camera-controls">
+        <button class="cam-btn" id="zoomInBtn" title="Zoom in">+</button>
+        <button class="cam-btn" id="zoomOutBtn" title="Zoom out">−</button>
+        <button class="cam-btn cam-reset" id="resetCamBtn" title="Reset camera view">
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+      </div>
+
+      <nav class="landmark-stack" aria-label="World locations">
+        <button class="landmark-btn" data-landmark="town" title="Fly to Santa Town Pavilion">
+          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/><path d="M9 21v-6h6v6"/></svg>
+          <span>Santa Town</span>
+          <span class="lm-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="landmark-btn" data-landmark="island" title="View Floating Magic Islands">
+          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+          <span>Magic Island</span>
+          <span class="lm-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="landmark-btn" data-landmark="garden" title="Fly to Sky Garden Island">
+          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-9"/><path d="M12 13C7 13 4 9.5 4 5c4.5 0 8 3 8 8z"/><path d="M12 13c5 0 8-3.5 8-8-4.5 0-8 3-8 8z"/></svg>
+          <span>Sky Garden</span>
+          <span class="lm-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="landmark-btn active" data-landmark="plaza" title="Return to Crystal Plaza panoramic view">
+          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 18 3 22 9 12 21 2 9 6 3"/><path d="M2 9h20"/></svg>
+          <span>Crystal Plaza</span>
+          <span class="lm-arrow" aria-hidden="true">→</span>
+        </button>
+      </nav>
     </div>
   </main>
 
@@ -325,11 +348,11 @@
   <div class="toast hidden" id="toast"></div>
 
   <!-- Scripts -->
-  <script src="data/participants.js"></script>
-  <script src="js/avatars.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/app.js"></script>
+  <script src="data/participants.js?v=futuristic4"></script>
+  <script src="js/avatars.js?v=futuristic4"></script>
+  <script src="js/audio.js?v=futuristic4"></script>
+  <script src="js/storage.js?v=futuristic4"></script>
+  <script src="js/world.js?v=futuristic4"></script>
+  <script src="js/app.js?v=futuristic4"></script>
 </body>
 </html>
