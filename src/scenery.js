@@ -9,8 +9,13 @@ export const isMobileDevice =
 
 export const isLowEndDevice =
   (typeof navigator !== "undefined" &&
-    ((typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 4) ||
-      (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4))) ||
+    ((typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 2) ||
+      (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2) ||
+      (isMobileDevice &&
+        typeof navigator.hardwareConcurrency === "number" &&
+        navigator.hardwareConcurrency <= 4 &&
+        typeof navigator.deviceMemory === "number" &&
+        navigator.deviceMemory <= 3))) ||
   (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 let seed = 7;
@@ -18,7 +23,7 @@ export const rnd = (a = 0, b = 1) => a + ((seed = (seed * 16807) % 2147483647) /
 
 export function canvasTexture(w, h, draw, srgb = true) {
   const c = document.createElement("canvas");
-  const maxTex = isLowEndDevice ? 512 : isMobileDevice ? 1024 : 0;
+  const maxTex = isLowEndDevice ? 1024 : 0;
   const k = maxTex && Math.max(w, h) > maxTex ? maxTex / Math.max(w, h) : 1;
   c.width = Math.round(w * k);
   c.height = Math.round(h * k);
@@ -27,7 +32,10 @@ export function canvasTexture(w, h, draw, srgb = true) {
   draw(ctx, w, h);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = isLowEndDevice ? 2 : isMobileDevice ? 4 : 8;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = isLowEndDevice ? 4 : isMobileDevice ? 8 : 16;
   return t;
 }
 
@@ -63,7 +71,7 @@ const trimMarble = isMobileDevice
   ? new THREE.MeshStandardMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, envMapIntensity: 1.25 })
   : new THREE.MeshPhysicalMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, clearcoat: 0.45, clearcoatRoughness: 0.2, bumpMap: microBump, bumpScale: 0.018, envMapIntensity: 1.3 });
 const goldMat = isMobileDevice || isLowEndDevice
-  ? new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.22, metalness: isLowEndDevice ? 0.28 : 0.86, emissive: "#6b4712", emissiveIntensity: isLowEndDevice ? 0.42 : 0.34, envMapIntensity: 1.9 })
+  ? new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.2, metalness: isLowEndDevice ? 0.56 : 0.86, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.05 })
   : new THREE.MeshPhysicalMaterial({ color: "#f4cd78", roughness: 0.16, metalness: 0.92, clearcoat: 1.0, clearcoatRoughness: 0.06, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.3 });
 const cache = new Map();
 const shared = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
@@ -76,7 +84,7 @@ function add(parent, geo, mat, x = 0, y = 0, z = 0, shadow = true) {
   parent.add(m);
   return m;
 }
-const seg = (s) => (isLowEndDevice ? Math.max(6, Math.round(s * 0.55)) : isMobileDevice ? Math.max(8, Math.round(s * 0.78)) : s);
+const seg = (s) => (isLowEndDevice ? Math.max(8, Math.round(s * 0.68)) : isMobileDevice ? Math.max(10, Math.round(s * 0.85)) : s);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const ball = (r, s = 18) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(5, Math.round(n * 0.75))); };
 const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, seg(s));
@@ -318,7 +326,7 @@ export function ground() {
         opacity: 0.82,
         envMapIntensity: 1.4
       });
-  const plaza = add(g, new THREE.CircleGeometry(30.5, isLowEndDevice ? 48 : isMobileDevice ? 72 : 112), mat, 0, 0, 2, false);
+  const plaza = add(g, new THREE.CircleGeometry(30.5, isLowEndDevice ? 64 : isMobileDevice ? 88 : 112), mat, 0, 0, 2, false);
   plaza.rotation.x = -Math.PI / 2;
   plaza.renderOrder = 1;
 
@@ -340,7 +348,7 @@ export function ground() {
     transparent: true,
     depthWrite: false
   });
-  const apron = add(g, new THREE.CircleGeometry(155, isLowEndDevice ? 32 : 64), apronMat, 0, -0.22, -10, false);
+  const apron = add(g, new THREE.CircleGeometry(155, isLowEndDevice ? 40 : 64), apronMat, 0, -0.22, -10, false);
   apron.rotation.x = -Math.PI / 2;
 
   const goldGlow = light("#ffd578", 2.1);
@@ -367,7 +375,7 @@ export function mountains() {
   const g = new THREE.Group();
   seed = 73;
   // Sculpted multi-ridged alpine range with granite slopes & crisp moonlit snow caps
-  const geo = new THREE.PlaneGeometry(240, 68, isLowEndDevice ? 48 : isMobileDevice ? 72 : 120, isLowEndDevice ? 16 : 26);
+  const geo = new THREE.PlaneGeometry(240, 68, isLowEndDevice ? 64 : isMobileDevice ? 84 : 120, isLowEndDevice ? 22 : 30);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const cols = new Float32Array(pos.count * 3);
@@ -1002,24 +1010,24 @@ export function nameBoard(brand = "BCOPZ") {
     map: makeWordTex(true),
     alphaTest: 0.35,
     side: THREE.DoubleSide,
-    roughness: 0.24,
-    metalness: isLowEndDevice ? 0.28 : 0.82,
+    roughness: 0.22,
+    metalness: isLowEndDevice ? 0.54 : 0.82,
     emissive: new THREE.Color("#6e4710"),
-    emissiveIntensity: isLowEndDevice ? 0.38 : 0.24,
-    envMapIntensity: 2.15
+    emissiveIntensity: 0.28,
+    envMapIntensity: 2.2
   });
   const wordBackMat = new THREE.MeshStandardMaterial({
     map: makeWordTex(false),
     alphaTest: 0.35,
     side: THREE.DoubleSide,
-    roughness: 0.36,
-    metalness: isLowEndDevice ? 0.24 : 0.68,
+    roughness: 0.34,
+    metalness: isLowEndDevice ? 0.42 : 0.68,
     emissive: new THREE.Color("#3a2206"),
     emissiveIntensity: 0.22,
-    envMapIntensity: 1.4
+    envMapIntensity: 1.45
   });
   const wordGeo = new THREE.PlaneGeometry(4.4, 1.3);
-  const layers = isLowEndDevice ? 5 : 10;
+  const layers = isLowEndDevice ? 7 : 10;
   const stepZ = layers > 1 ? 0.22 / (layers - 1) : 0;
   for (let i = 0; i < layers; i++) {
     const isFace = i === layers - 1 || i === 0;

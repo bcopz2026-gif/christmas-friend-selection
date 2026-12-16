@@ -96,8 +96,8 @@ class WorldEngine {
       this.renderer = new THREE.WebGLRenderer({
         canvas,
         stencil: false,
-        antialias: !this.lowEnd,
-        precision: this.lowEnd ? "mediump" : "highp",
+        antialias: true,
+        precision: "highp",
         powerPreference: "high-performance"
       });
     } catch {
@@ -105,9 +105,9 @@ class WorldEngine {
       this.layer.innerHTML = '<p class="no-webgl">3D graphics are not available in this browser. You can still use “Random Pick” and the roster.</p>';
       return;
     }
-    this.quality = this.lowEnd ? 0 : (this.mobile ? 1 : 2);
+    this.quality = this.mobile || this.lowEnd ? 1 : 2;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = !(this.lowEnd && this.mobile);
     this.renderer.shadowMap.type = this.mobile || this.lowEnd ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = !(this.mobile || this.lowEnd);
@@ -135,7 +135,7 @@ class WorldEngine {
     this.uni = { time: { value: 0 }, top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, strength: { value: 0.25 }, scale: { value: 1 } };
     const u = this.uni;
 
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(190, this.lowEnd ? 18 : 36, this.lowEnd ? 12 : 24), new THREE.ShaderMaterial({
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(190, this.lowEnd ? 24 : 36, this.lowEnd ? 16 : 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
       vertexShader: "varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
       fragmentShader: `uniform vec3 top,mid,low,horizon; uniform float time; varying vec3 p;
@@ -197,15 +197,15 @@ class WorldEngine {
     this.sleigh.group.scale.setScalar(0.95);
     scene.add(this.sleigh.group);
 
-    this.hemi = new THREE.HemisphereLight("#cceeff", "#132240", this.lowEnd ? 1.12 : 0.78);
-    this.sun = new THREE.DirectionalLight("#fff2dc", 1.62);
+    this.hemi = new THREE.HemisphereLight("#cceeff", "#132240", this.lowEnd ? 0.86 : 0.78);
+    this.sun = new THREE.DirectionalLight("#fff2dc", 1.68);
     this.sun.position.set(16, 22, 18);
     this.sun.castShadow = true;
     Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 24, bottom: -20, near: 1, far: 80 });
     this.sun.shadow.bias = -0.00035;
     this.sun.shadow.normalBias = 0.025;
     this.sun.shadow.radius = 4;
-    const rim = new THREE.DirectionalLight("#48cfff", 0.85);
+    const rim = new THREE.DirectionalLight("#48cfff", 0.92);
     rim.position.set(-10, 14, -24);
     const fill = new THREE.DirectionalLight("#fff0de", 0.44);
     fill.position.set(-4, 9, 26);
@@ -215,8 +215,8 @@ class WorldEngine {
     if (!this.mobile) {
       this.reflector = new Reflector(new THREE.CircleGeometry(30.4, 72), {
         clipBias: 0.003,
-        textureWidth: 512,
-        textureHeight: 512,
+        textureWidth: 768,
+        textureHeight: 768,
         color: 0x3f5280,
         multisample: 0
       });
@@ -362,28 +362,26 @@ class WorldEngine {
     c.screenSpacePanning = true;
     c.addEventListener("start", () => (this.flight = null));
 
-    if (!this.lowEnd) {
-      const env = new THREE.Scene();
-      env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide })));
-      for (const [color, k, x, y, z, r] of [["#ffd68a", 7, 8, 6, 8, 2.8], ["#7fe0ff", 5.5, -10, 10, 2, 3.2], ["#ffe4b8", 5, -4, 2, -12, 2.2], ["#ff9eb8", 3.5, 14, 4, -8, 2.0]]) {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
-        m.position.set(x, y, z); env.add(m);
-      }
-      const pm = new THREE.PMREMGenerator(this.renderer);
-      this.scene.environment = pm.fromScene(env, 0.04).texture;
-      this.scene.environmentIntensity = 0.68;
-      pm.dispose();
+    const env = new THREE.Scene();
+    env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide })));
+    for (const [color, k, x, y, z, r] of [["#ffd68a", 7, 8, 6, 8, 2.8], ["#7fe0ff", 5.5, -10, 10, 2, 3.2], ["#ffe4b8", 5, -4, 2, -12, 2.2], ["#ff9eb8", 3.5, 14, 4, -8, 2.0]]) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
+      m.position.set(x, y, z); env.add(m);
     }
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pm.fromScene(env, 0.04).texture;
+    this.scene.environmentIntensity = 0.78;
+    pm.dispose();
   }
 
   _syncPixelRatio() {
     const dpr = window.devicePixelRatio || 1;
     const w = this.canvas.clientWidth || window.innerWidth || 1280;
     const h = this.canvas.clientHeight || window.innerHeight || 720;
-    const largeScreen = w * h > 2000000;
+    const largeScreen = w * h > 3200000;
     const cap = this.mobile
-      ? (this.quality === 1 ? 1.3 : 1.0)
-      : (this.quality === 2 ? (largeScreen ? 1.5 : 2) : (dpr >= 1.5 ? 1.5 : dpr));
+      ? (this.quality === 2 ? 1.85 : this.quality === 1 ? 1.55 : 1.25)
+      : (this.quality === 2 ? (largeScreen ? 1.75 : 2) : this.quality === 1 ? 1.5 : 1.25);
     this.pixelRatio = Math.min(dpr, cap);
     this.renderer.setPixelRatio(this.pixelRatio);
   }
@@ -393,7 +391,7 @@ class WorldEngine {
     this._syncPixelRatio();
     this.renderer.shadowMap.enabled = q > 0;
     this.sun.castShadow = q > 0;
-    const size = this.mobile ? 768 : (q === 2 ? 2048 : 1024);
+    const size = this.mobile ? 1024 : (q === 2 ? 2048 : 1024);
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
@@ -761,7 +759,7 @@ class WorldEngine {
 
   start() {
     if (!this.renderer) return;
-    const maxQuality = this.lowEnd || this.mobile ? 1 : 2;
+    const maxQuality = this.lowEnd ? 1 : 2;
     let last = performance.now(), frames = 0, since = last, lowStreak = 0, highStreak = 0;
     const resetWindow = (now = performance.now()) => { frames = 0; since = now; lowStreak = 0; highStreak = 0; };
     document.addEventListener("visibilitychange", () => resetWindow());

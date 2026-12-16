@@ -15,10 +15,10 @@ export function paint(geo, color, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 
   return g;
 }
 
-const seg = (s) => (isLowEndDevice ? Math.max(6, Math.round(s * 0.52)) : isMobileDevice ? Math.max(8, Math.round(s * 0.72)) : s);
-const ball = (r, s = 24) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(5, Math.round(n * 0.75))); };
+const seg = (s) => (isLowEndDevice ? Math.max(8, Math.round(s * 0.68)) : isMobileDevice ? Math.max(10, Math.round(s * 0.85)) : s);
+const ball = (r, s = 24) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(6, Math.round(n * 0.78))); };
 const tube = (a, b, h, s = 20) => new THREE.CylinderGeometry(a, b, h, seg(s));
-const ring = (r, t, s = 30) => new THREE.TorusGeometry(r, t, isLowEndDevice ? 6 : 12, seg(s));
+const ring = (r, t, s = 30) => new THREE.TorusGeometry(r, t, isLowEndDevice ? 8 : 12, seg(s));
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const flat = [Math.PI / 2, 0, 0];
 const RED = "#d41727", RED_DARK = "#a30f1c", WHITE = "#fdfbf7", FUR = "#f7f4ee", BLACK = "#1b1411", SKIN = "#f7c29e";
@@ -150,7 +150,7 @@ export function createSantaMeshes(scene) {
         sheenColor: new THREE.Color("#ffe0d6")
       });
   const metal = isMobileDevice || isLowEndDevice
-    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: isLowEndDevice ? 0.32 : 0.85, envMapIntensity: 1.5 })
+    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: isLowEndDevice ? 0.58 : 0.86, envMapIntensity: 1.8 })
     : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.94, clearcoat: 1.0, clearcoatRoughness: 0.06 });
   const p = parts(), meshes = {};
   for (const [name, list] of Object.entries(p)) {
