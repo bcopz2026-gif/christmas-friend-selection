@@ -279,10 +279,10 @@ class WorldEngine {
       m.userData = { id, label }; scene.add(m); this.proxies.push(m); return m;
     };
     this.hit = {
-      citadel: proxy("citadel", "🎄 Grand Christmas Tree — Tap or [E]!", new THREE.CylinderGeometry(4.5, 5.5, 14, 12)),
-      workshop: proxy("workshop", "🎅 Santa's Workshop — Tap or [E]!", new THREE.BoxGeometry(6.5, 6.0, 5.5)),
-      lakeL: proxy("lake", "❄️ Frozen Crystal Lake — Tap or [E]!", new THREE.CylinderGeometry(12, 12, 1.8, 16)),
-      lakeR: proxy("lake", "❄️ Frozen Crystal Lake — Tap or [E]!", new THREE.CylinderGeometry(12, 12, 1.8, 16)),
+      citadel: proxy("citadel", "🎄 Tap the Grand Christmas Tree!", new THREE.CylinderGeometry(4.5, 5.5, 14, 12)),
+      workshop: proxy("workshop", "🎅 Visit Santa's Workshop!", new THREE.BoxGeometry(6.5, 6.0, 5.5)),
+      lakeL: proxy("lake", "❄️ Frozen Crystal Lake!", new THREE.CylinderGeometry(12, 12, 1.8, 16)),
+      lakeR: proxy("lake", "❄️ Frozen Crystal Lake!", new THREE.CylinderGeometry(12, 12, 1.8, 16)),
       pavilion: proxy("pavilion", "🏛 Explore Santa Town Pavilion!", new THREE.BoxGeometry(9, 5, 9)),
       garden: proxy("garden", "🌸 Visit Sky Garden Island!", new THREE.SphereGeometry(6, 10, 8)),
       islands: proxy("islands", "✨ Wish Upon Magic Islands!", new THREE.BoxGeometry(20, 8, 10)),
@@ -898,22 +898,12 @@ class WorldEngine {
     const ex = this.controls.target.x, ez = this.controls.target.z;
     let best = null, bestDist = Infinity;
 
-    for (const s of this.santas) {
-      if (!s.visible || s.vanishing || this.revealedIds.has(s.participantId)) continue;
-      const d = Math.hypot(s.x - ex, s.z - ez);
-      if (d < 4.6 && d < bestDist) {
+    for (const p of this.proxies) {
+      const range = p.userData.id === "lake" ? 12 : 7.5;
+      const d = Math.hypot(p.position.x - ex, p.position.z - ez);
+      if (d < range && d < bestDist) {
         bestDist = d;
-        best = { kind: "santa", santa: s, x: s.x, y: (s.y || 0) + 0.12, z: s.z, r: s.size * 1.15, label: `🎅 Santa #${String(s.santaIndex).padStart(2, "0")}`, hint: "Press [E] or Tap to Reveal" };
-      }
-    }
-    if (!best) {
-      for (const p of this.proxies) {
-        const range = p.userData.id === "lake" ? 13 : 8.5;
-        const d = Math.hypot(p.position.x - ex, p.position.z - ez);
-        if (d < range && d < bestDist) {
-          bestDist = d;
-          best = { kind: "prop", prop: p, x: p.position.x, y: 0.18, z: p.position.z, r: 2.2, label: p.userData.label, hint: "Press [E] or Tap to Interact" };
-        }
+        best = { kind: "prop", prop: p, x: p.position.x, y: 0.18, z: p.position.z, r: 2.2, label: p.userData.label, hint: "Tap to Interact" };
       }
     }
 
@@ -923,7 +913,7 @@ class WorldEngine {
       this.proxRing.position.set(best.x, best.y, best.z);
       const pulse = best.r * (1 + Math.sin(t * 5) * 0.08);
       this.proxRing.scale.setScalar(pulse);
-      this.proxRing.material.color.set(best.kind === "santa" ? "#ffd875" : "#7ef0ff");
+      this.proxRing.material.color.set("#7ef0ff");
     } else {
       this.proxRing.visible = false;
     }
@@ -996,6 +986,10 @@ class WorldEngine {
     this.city.update(t);
     this.land.update(t, dt);
     this.nameBoard?.update(t);
+    if (this.nameBoard && Math.random() < dt * (this.mobile ? 4 : 9)) {
+      const bp = this.nameBoard.group.position;
+      this.fx.emit(V(bp.x + rand(-2.3, 2.3), rand(0.6, 1.9), bp.z + rand(-0.2, 0.3)), V(rand(-0.12, 0.12), rand(0.35, 0.85), rand(-0.1, 0.1)), Math.random() < 0.7 ? "#ffe394" : "#9ceaff", rand(0.14, 0.24), rand(0.9, 1.6));
+    }
     this.citadel.crystalGroup.position.y = 12.3 + Math.sin(t * 1.4) * 0.18;
     this.citadel.ring1.rotation.y += dt * 0.75 * surge;
     this.citadel.ring1.rotation.x += dt * 0.3;

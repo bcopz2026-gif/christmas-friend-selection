@@ -1005,7 +1005,15 @@ export function nameBoard(brand = "BCOPZ") {
     const isFace = i === layers - 1 || i === 0;
     add(g, wordGeo, isFace ? wordFrontMat : wordBackMat, 0, 1.24, -0.11 + i * 0.024, false);
   }
-  halo(g, "#ffd472", 3.2, 0, 1.22, 0.14, 0.16);
+  const boardHalo = halo(g, "#ffd472", 3.6, 0, 1.22, 0.14, 0.24);
+  const starMat = light("#fff0b5", 2.2);
+  const stars = [-2.42, 2.42].map((sx, idx) => {
+    const st = add(g, new THREE.OctahedronGeometry(0.16, 0), starMat, sx, 1.3, 0.08, false);
+    st.scale.set(0.85, 1.35, 0.45);
+    st.userData.phase = idx * 1.6;
+    halo(g, "#ffe28e", 1.15, sx, 1.3, 0.08, 0.48);
+    return st;
+  });
 
   // Left & Right 3D Holly Leaf & Glossy Red Berry Clusters
   for (const s of [-1, 1]) {
@@ -1094,11 +1102,19 @@ export function nameBoard(brand = "BCOPZ") {
 
   return {
     group: g,
-    bulbs: bulbs.map((b) => b.mesh),
+    bulbs: [...bulbs.map((b) => b.mesh), ...stars],
     update(t) {
       for (const b of bulbs) {
         const k = 0.74 + 0.26 * Math.sin(t * 3.1 + b.phase);
         b.mesh.material.color.setRGB(1.0 * k, 0.88 * k, 0.56 * k);
+      }
+      const shimmer = 0.5 + 0.5 * Math.sin(t * 2.4);
+      wordFrontMat.emissiveIntensity = 0.2 + shimmer * 0.28;
+      boardHalo.scale.setScalar(1.45 + shimmer * 0.35);
+      boardHalo.material.opacity = 0.22 + shimmer * 0.14;
+      for (const st of stars) {
+        st.rotation.y = t * 1.6 + st.userData.phase;
+        st.position.y = 1.3 + Math.sin(t * 2.6 + st.userData.phase) * 0.09;
       }
     }
   };
