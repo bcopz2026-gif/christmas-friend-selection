@@ -35,6 +35,8 @@
   // Apply config text to UI
   document.getElementById("deptPill").innerHTML =
     `${cfg.department || "DEPARTMENT OF COMMERCE"} • ${cfg.course || "B.COM BANKING AND INSURANCE"} • <span class="bcopz-badge">${cfg.batchName || "BCOPZ"}</span>`;
+  const bottomBrandName = document.getElementById("bottomBrandName");
+  if (bottomBrandName) bottomBrandName.textContent = cfg.batchName || "BCOPZ";
   const brandDeptSub = document.getElementById("brandDeptSub");
   const brandCourseSub = document.getElementById("brandCourseSub");
   if (brandDeptSub && cfg.department) brandDeptSub.textContent = cfg.department.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase());
