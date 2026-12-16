@@ -458,6 +458,8 @@
 
       const img = document.createElement("img");
       img.className = "roster-thumb";
+      img.loading = "lazy";
+      img.decoding = "async";
       img.alt = displayLabel;
       if (isRevealed) {
         img.src = getPhotoUrl(p);
@@ -520,6 +522,9 @@
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById(btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "tab-bulk") {
+        bulkNamesTextarea.value = participants.map((m) => m.name).join("\n");
+      }
     });
   });
 
@@ -572,6 +577,8 @@
 
       const avatar = document.createElement("img");
       avatar.className = "manage-avatar";
+      avatar.loading = "lazy";
+      avatar.decoding = "async";
       avatar.src = getPhotoUrl(p);
       avatar.onerror = () => {
         avatar.onerror = null;
@@ -580,31 +587,72 @@
 
       const nameIn = document.createElement("input");
       nameIn.className = "text-input";
+      nameIn.type = "text";
+      nameIn.autocomplete = "off";
+      nameIn.autocapitalize = "words";
+      nameIn.spellcheck = false;
       nameIn.value = p.name;
       nameIn.placeholder = "Full Name";
-      nameIn.addEventListener("input", () => {
-        participants[idx].name = nameIn.value;
-        world.setParticipants(participants, shuffleOrder);
-        scheduleSaveParticipants();
-      });
+      let nameDirty = false;
+      const commitName = (flush) => {
+        p.name = nameIn.value;
+        if (typeof world.updateParticipant === "function") world.updateParticipant(p);
+        else world.setParticipants(participants, shuffleOrder);
+        if (flush) {
+          if (!nameDirty && saveParticipantsTimer === null) return;
+          nameDirty = false;
+          bulkNamesTextarea.value = participants.map((m) => m.name).join("\n");
+          saveParticipants();
+        } else {
+          nameDirty = true;
+          scheduleSaveParticipants();
+        }
+      };
+      nameIn.addEventListener("input", () => commitName(false));
+      nameIn.addEventListener("change", () => commitName(true));
+      nameIn.addEventListener("blur", () => commitName(true));
 
       const subIn = document.createElement("input");
       subIn.className = "text-input";
+      subIn.type = "text";
       subIn.value = p.subtitle || "";
       subIn.placeholder = "Class / Roll No";
+      let subDirty = false;
       subIn.addEventListener("input", () => {
-        participants[idx].subtitle = subIn.value;
+        p.subtitle = subIn.value;
+        subDirty = true;
         scheduleSaveParticipants();
       });
+      const flushSub = () => {
+        p.subtitle = subIn.value;
+        if (subDirty || saveParticipantsTimer !== null) {
+          subDirty = false;
+          saveParticipants();
+        }
+      };
+      subIn.addEventListener("change", flushSub);
+      subIn.addEventListener("blur", flushSub);
 
       const msgIn = document.createElement("input");
       msgIn.className = "text-input";
+      msgIn.type = "text";
       msgIn.value = p.message || "";
       msgIn.placeholder = "Christmas wish message";
+      let msgDirty = false;
       msgIn.addEventListener("input", () => {
-        participants[idx].message = msgIn.value;
+        p.message = msgIn.value;
+        msgDirty = true;
         scheduleSaveParticipants();
       });
+      const flushMsg = () => {
+        p.message = msgIn.value;
+        if (msgDirty || saveParticipantsTimer !== null) {
+          msgDirty = false;
+          saveParticipants();
+        }
+      };
+      msgIn.addEventListener("change", flushMsg);
+      msgIn.addEventListener("blur", flushMsg);
 
       const rowActions = document.createElement("div");
       rowActions.className = "row-actions-group";
@@ -622,12 +670,13 @@
         if (!file) return;
         try {
           const dataUrl = await resizeImageFile(file);
-          participants[idx].photo = dataUrl;
+          p.photo = dataUrl;
           avatar.src = dataUrl;
           uploadLabel.textContent = "Change Photo";
-          world.setParticipants(participants, shuffleOrder);
+          if (typeof world.updateParticipant === "function") world.updateParticipant(p);
+          else world.setParticipants(participants, shuffleOrder);
           await saveParticipants();
-          showToast(`Photo updated for ${participants[idx].name}`);
+          showToast(`Photo updated for ${p.name}`);
         } catch {
           showToast("Could not read that image file. Please try another.");
         }
@@ -643,7 +692,9 @@
           showToast("At least 1 Santa must remain in the village.");
           return;
         }
-        const removed = participants.splice(idx, 1)[0];
+        const curIdx = participants.indexOf(p);
+        if (curIdx === -1) return;
+        const removed = participants.splice(curIdx, 1)[0];
         shuffleOrder = shuffleOrder.filter((id) => id !== removed.id);
         revealedIds.delete(removed.id);
         world.setParticipants(participants, shuffleOrder);
@@ -720,6 +771,7 @@
 
   function closeManageModal() {
     manageModal.classList.add("hidden");
+    bulkNamesTextarea.value = participants.map((m) => m.name).join("\n");
     if (saveParticipantsTimer) saveParticipants();
   }
 
@@ -906,7 +958,13 @@
 
   function applyRemoteState(key, val) {
     if (key === "participants" && Array.isArray(val) && val.length > 0) {
-      if (manageList.contains(document.activeElement)) return;
+      const isEditingManage =
+        saveParticipantsTimer !== null ||
+        (!manageModal.classList.contains("hidden") &&
+          (manageModal.contains(document.activeElement) ||
+            document.activeElement === bulkNamesTextarea ||
+            manageList.contains(document.activeElement)));
+      if (isEditingManage) return;
       participants = val;
       const validIds = new Set(participants.map((p) => p.id));
       shuffleOrder = shuffleOrder.filter((id) => validIds.has(id));
@@ -957,6 +1015,13 @@
     if (remoteParticipants) applyRemoteState("participants", remoteParticipants);
     if (remoteState) applyRemoteState("event_state", remoteState);
   }).catch(() => {});
+
+  window.addEventListener("pagehide", () => {
+    if (saveParticipantsTimer) saveParticipants();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && saveParticipantsTimer) saveParticipants();
+  });
 
   // Live cross-device sync from Supabase
   if (typeof window.BcopzStorage.startSync === "function") {

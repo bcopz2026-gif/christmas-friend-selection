@@ -1403,14 +1403,39 @@ body[data-theme="crimson"] .panel-card {
     font-size: 0.74rem;
   }
   .manage-row {
-    grid-template-columns: 36px 44px 1fr auto;
+    grid-template-columns: 34px 44px 1fr;
   }
+  .manage-row .row-actions-group {
+    justify-self: end;
+  }
+  .manage-row input:nth-child(3),
   .manage-row input:nth-child(4),
   .manage-row input:nth-child(5) {
     grid-column: 1 / -1;
   }
   .bulk-columns {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Disable expensive GPU backdrop-filter blurs on touch/Android devices for fast load & smooth fps */
+@media (hover: none), (pointer: coarse) {
+  .nav-pill,
+  .theme-popover,
+  .cta-pill,
+  .cam-btn,
+  .landmark-btn,
+  .modal-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .nav-pill,
+  .cta-pill,
+  .landmark-btn {
+    background: rgba(9, 15, 38, 0.94);
+  }
+  .modal-backdrop {
+    background: rgba(4, 9, 26, 0.86);
   }
 }
 

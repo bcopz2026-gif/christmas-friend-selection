@@ -85,12 +85,12 @@ class WorldEngine {
       this.layer.innerHTML = '<p class="no-webgl">3D graphics are not available in this browser. You can still use “Random Pick” and the roster.</p>';
       return;
     }
-    const coarse = matchMedia("(pointer: coarse)").matches;
-    this.quality = coarse ? 1 : 2;
+    this.mobile = S.isMobileDevice;
+    this.quality = this.mobile ? 1 : 2;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.mobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
     this._buildScene();
     this._buildCamera();
@@ -144,7 +144,7 @@ class WorldEngine {
       p.frustumCulled = false; scene.add(p);
       return p;
     };
-    points(1600, () => { const a = rand(0, 6.283), y = Math.pow(Math.random(), 1.15) * 0.9 + 0.08, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(170); },
+    points(this.mobile ? 900 : 1600, () => { const a = rand(0, 6.283), y = Math.pow(Math.random(), 1.15) * 0.9 + 0.08, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(170); },
       new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: u,
         vertexShader: "attribute float seed; uniform float time,scale; varying float a; void main(){ a=.42+.58*sin(time*(1.+seed*3.)+seed*40.); gl_PointSize=(1.1+seed*seed*2.8)*scale; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
@@ -152,7 +152,7 @@ class WorldEngine {
       }));
 
     // Crisp subtle snowfall sparkles (kept light & clear of camera lens)
-    this.snow = [[260, 0.045, 0.55], [140, 0.075, 0.85]].map(([count, size, speed]) =>
+    this.snow = (this.mobile ? [[140, 0.045, 0.55], [75, 0.075, 0.85]] : [[260, 0.045, 0.55], [140, 0.075, 0.85]]).map(([count, size, speed]) =>
       points(count, () => V(rand(-28, 28), rand(0, 20), rand(-20, 14)), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: u.time, scale: u.scale, size: { value: size }, speed: { value: speed } },
         vertexShader: "attribute float seed; uniform float time,scale,size,speed; varying float a; varying vec3 col; void main(){ vec3 p=position; p.y=mod(p.y-time*speed*(.6+seed*.5),20.); p.x+=sin(time*.7+seed*30.)*.55; p.z+=cos(time*.5+seed*17.)*.4; vec4 m=modelViewMatrix*vec4(p,1.); a=.45+.45*seed; col=mix(vec3(0.85,0.96,1.0), vec3(1.0,0.9,0.65), step(0.65, seed)); gl_PointSize=min(12.,size*scale*650./max(1.,-m.z)); gl_Position=projectionMatrix*m; }",
@@ -178,16 +178,19 @@ class WorldEngine {
     scene.add(this.hemi, this.sun, rim, fill);
 
     const floor = S.ground();
-    this.reflector = new Reflector(new THREE.CircleGeometry(30.4, 96), {
-      clipBias: 0.003,
-      textureWidth: 1024,
-      textureHeight: 1024,
-      color: 0x3f5280,
-      multisample: 2
-    });
-    this.reflector.rotation.x = -Math.PI / 2;
-    this.reflector.position.set(0, -0.02, 2);
-    scene.add(this.reflector, floor.group, S.mountains());
+    if (!this.mobile) {
+      this.reflector = new Reflector(new THREE.CircleGeometry(30.4, 96), {
+        clipBias: 0.003,
+        textureWidth: 1024,
+        textureHeight: 1024,
+        color: 0x3f5280,
+        multisample: 2
+      });
+      this.reflector.rotation.x = -Math.PI / 2;
+      this.reflector.position.set(0, -0.02, 2);
+      scene.add(this.reflector);
+    }
+    scene.add(floor.group, S.mountains());
     this.details = createDetails(scene);
     this.city = createChristmasCity(scene);
     this.land = createLandObjects(scene);
@@ -226,7 +229,7 @@ class WorldEngine {
       c.fillRect(0, 0, 512, 512);
       c.strokeStyle = "#ffffff";
       c.shadowColor = "#ffe28a";
-      c.shadowBlur = 18;
+      c.shadowBlur = this.mobile ? 0 : 18;
       c.lineWidth = 10;
       c.beginPath(); c.arc(256, 256, 150, 0, Math.PI * 2); c.stroke();
       c.lineWidth = 5;
@@ -239,7 +242,7 @@ class WorldEngine {
     this.rings.material.blending = THREE.AdditiveBlending;
     this.rings.setColorAt(0, new THREE.Color());
 
-    this.fx = new Particles(scene, 1800, THREE.AdditiveBlending);
+    this.fx = new Particles(scene, this.mobile ? 800 : 1800, THREE.AdditiveBlending);
     this.rockets = [];
 
     this.ray = new THREE.Raycaster();
@@ -357,6 +360,10 @@ class WorldEngine {
       const target = this.skyGarden.group.position.clone().add(V(-1.5, 2.2, 0));
       this.flight = { target, pos: target.clone().add(V(-8.5, 3.2, 14.5)) };
     }
+  }
+
+  updateParticipant(person) {
+    if (person) this.participantMap.set(person.id, person);
   }
 
   setParticipants(participants, shuffleOrder) {
@@ -625,7 +632,7 @@ class WorldEngine {
 
   start() {
     if (!this.renderer) return;
-    const maxQuality = matchMedia("(pointer: coarse)").matches ? 1 : 2;
+    const maxQuality = this.mobile ? 1 : 2;
     let last = performance.now(), frames = 0, since = last, lowStreak = 0, highStreak = 0;
     const resetWindow = (now = performance.now()) => { frames = 0; since = now; lowStreak = 0; highStreak = 0; };
     document.addEventListener("visibilitychange", () => resetWindow());

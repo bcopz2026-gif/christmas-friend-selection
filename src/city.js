@@ -1,7 +1,7 @@
 // Soft-3D Christmas City & Minute Corner Details: alpine townhouses, clock tower, market stalls, decorated trees, snowmen, benches, candy canes, gift piles, signposts & chimney smoke.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { canvasTexture, glowTexture, halo, microBump } from "./scenery.js";
+import { canvasTexture, glowTexture, halo, isMobileDevice, microBump } from "./scenery.js";
 
 let seed = 409;
 const rnd = (a = 0, b = 1) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
@@ -31,35 +31,41 @@ const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
 const cone = (r, h, s = 16) => new THREE.ConeGeometry(r, h, s);
 const ring = (r, t, s = 24) => new THREE.TorusGeometry(r, t, 10, s);
 
-// Shared realistic PBR soft-3D materials (micro-grain bump + velvet sheen + glossy clearcoat)
-const softMat = new THREE.MeshPhysicalMaterial({
-  vertexColors: true,
-  roughness: 0.64,
-  metalness: 0.04,
-  sheen: 0.48,
-  sheenRoughness: 0.6,
-  sheenColor: new THREE.Color("#fff6eb"),
-  bumpMap: microBump,
-  bumpScale: 0.014
-});
-const snowMat = new THREE.MeshPhysicalMaterial({
-  vertexColors: true,
-  roughness: 0.46,
-  metalness: 0.02,
-  sheen: 0.9,
-  sheenRoughness: 0.35,
-  sheenColor: new THREE.Color("#e8f4ff"),
-  bumpMap: microBump,
-  bumpScale: 0.02
-});
-const shinyMat = new THREE.MeshPhysicalMaterial({
-  vertexColors: true,
-  roughness: 0.16,
-  metalness: 0.82,
-  clearcoat: 1.0,
-  clearcoatRoughness: 0.06,
-  envMapIntensity: 1.8
-});
+// Shared realistic PBR soft-3D materials (uses fast MeshStandardMaterial on mobile to eliminate Android shader lag)
+const softMat = isMobileDevice
+  ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.64, metalness: 0.04 })
+  : new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.64,
+      metalness: 0.04,
+      sheen: 0.48,
+      sheenRoughness: 0.6,
+      sheenColor: new THREE.Color("#fff6eb"),
+      bumpMap: microBump,
+      bumpScale: 0.014
+    });
+const snowMat = isMobileDevice
+  ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.02 })
+  : new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.46,
+      metalness: 0.02,
+      sheen: 0.9,
+      sheenRoughness: 0.35,
+      sheenColor: new THREE.Color("#e8f4ff"),
+      bumpMap: microBump,
+      bumpScale: 0.02
+    });
+const shinyMat = isMobileDevice
+  ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.82, envMapIntensity: 1.7 })
+  : new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.16,
+      metalness: 0.82,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.8
+    });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 function flushParts(parent, buckets, castShadow = true) {

@@ -1,6 +1,6 @@
 // Fine-detail layer: flowing marble inlay, rotating astrolabe, glowing bollards, twinkling fairy garlands, floor glints.
 import * as THREE from "three";
-import { canvasTexture, glowTexture, halo } from "./scenery.js";
+import { canvasTexture, glowTexture, halo, isMobileDevice } from "./scenery.js";
 
 let s = 311;
 const r = (a = 0, b = 1) => a + ((s = (s * 16807) % 2147483647) / 2147483647) * (b - a);
@@ -30,14 +30,14 @@ function inlayTexture() {
     };
     for (const b of bands) {
       // dark polished-stone band with soft shadowed halo
-      c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 14;
+      c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = isMobileDevice ? 0 : 14;
       c.strokeStyle = "rgba(18,22,48,.78)"; c.lineWidth = b.wd * 2 * k; path(b, 0); c.stroke();
       c.shadowBlur = 0;
       // marble veining inside the band
       c.strokeStyle = "rgba(190,205,240,.18)"; c.lineWidth = 1.4;
       for (let v = -0.6; v <= 0.6; v += 0.3) { path(b, v * b.wd); c.stroke(); }
       // golden inlay edges + fine inner pin line
-      c.shadowColor = "#ffd27a"; c.shadowBlur = 10;
+      c.shadowColor = "#ffd27a"; c.shadowBlur = isMobileDevice ? 0 : 10;
       c.strokeStyle = "rgba(255,221,140,.95)"; c.lineWidth = 5;
       path(b, b.wd); c.stroke(); path(b, -b.wd); c.stroke();
       c.shadowBlur = 0; c.strokeStyle = "rgba(255,240,200,.5)"; c.lineWidth = 1.6;
@@ -56,7 +56,7 @@ function astrolabeTexture() {
   return canvasTexture(1024, 1024, (c, w, h) => {
     const cx = w / 2, cy = h / 2;
     c.clearRect(0, 0, w, h);
-    c.shadowColor = "#ffd47a"; c.shadowBlur = 8;
+    c.shadowColor = "#ffd47a"; c.shadowBlur = isMobileDevice ? 0 : 8;
     c.strokeStyle = "rgba(255,226,150,.95)";
     for (const [rad, lw] of [[470, 4], [430, 2], [330, 3], [210, 2]]) { c.lineWidth = lw; c.beginPath(); c.arc(cx, cy, rad, 0, 6.283); c.stroke(); }
     for (let i = 0; i < 120; i++) {

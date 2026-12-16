@@ -3,16 +3,24 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { paint } from "./santas.js";
 
+export const isMobileDevice =
+  (typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ||
+  (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
+
 let seed = 7;
 export const rnd = (a = 0, b = 1) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
 
 export function canvasTexture(w, h, draw, srgb = true) {
   const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  draw(c.getContext("2d"), w, h);
+  const k = isMobileDevice && Math.max(w, h) > 1024 ? 1024 / Math.max(w, h) : 1;
+  c.width = Math.round(w * k);
+  c.height = Math.round(h * k);
+  const ctx = c.getContext("2d");
+  if (k !== 1) ctx.scale(k, k);
+  draw(ctx, w, h);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = isMobileDevice ? 4 : 8;
   return t;
 }
 
@@ -41,9 +49,15 @@ microBump.repeat.set(6, 6);
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
 const light = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
 const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
-const marbleMat = new THREE.MeshPhysicalMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.1, clearcoat: 0.65, clearcoatRoughness: 0.14, bumpMap: microBump, bumpScale: 0.015, envMapIntensity: 1.5 });
-const trimMarble = new THREE.MeshPhysicalMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, clearcoat: 0.45, clearcoatRoughness: 0.2, bumpMap: microBump, bumpScale: 0.018, envMapIntensity: 1.3 });
-const goldMat = new THREE.MeshPhysicalMaterial({ color: "#f4cd78", roughness: 0.16, metalness: 0.92, clearcoat: 1.0, clearcoatRoughness: 0.06, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.3 });
+const marbleMat = isMobileDevice
+  ? new THREE.MeshStandardMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.1, envMapIntensity: 1.4 })
+  : new THREE.MeshPhysicalMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.1, clearcoat: 0.65, clearcoatRoughness: 0.14, bumpMap: microBump, bumpScale: 0.015, envMapIntensity: 1.5 });
+const trimMarble = isMobileDevice
+  ? new THREE.MeshStandardMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, envMapIntensity: 1.25 })
+  : new THREE.MeshPhysicalMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, clearcoat: 0.45, clearcoatRoughness: 0.2, bumpMap: microBump, bumpScale: 0.018, envMapIntensity: 1.3 });
+const goldMat = isMobileDevice
+  ? new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.18, metalness: 0.9, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.1 })
+  : new THREE.MeshPhysicalMaterial({ color: "#f4cd78", roughness: 0.16, metalness: 0.92, clearcoat: 1.0, clearcoatRoughness: 0.06, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.3 });
 const cache = new Map();
 const shared = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
 
@@ -271,19 +285,29 @@ export function ground() {
 
   const map = canvasTexture(2048, 2048, draw(false));
   const roughnessMap = canvasTexture(1024, 1024, draw(true), false);
-  const mat = new THREE.MeshPhysicalMaterial({
-    map,
-    roughnessMap,
-    bumpMap: roughnessMap,
-    bumpScale: 0.35,
-    roughness: 0.18,
-    metalness: 0.12,
-    clearcoat: 0.92,
-    clearcoatRoughness: 0.08,
-    transparent: true,
-    opacity: 0.82,
-    envMapIntensity: 1.4
-  });
+  const mat = isMobileDevice
+    ? new THREE.MeshStandardMaterial({
+        map,
+        roughnessMap,
+        roughness: 0.22,
+        metalness: 0.14,
+        transparent: true,
+        opacity: 0.88,
+        envMapIntensity: 1.4
+      })
+    : new THREE.MeshPhysicalMaterial({
+        map,
+        roughnessMap,
+        bumpMap: roughnessMap,
+        bumpScale: 0.35,
+        roughness: 0.18,
+        metalness: 0.12,
+        clearcoat: 0.92,
+        clearcoatRoughness: 0.08,
+        transparent: true,
+        opacity: 0.82,
+        envMapIntensity: 1.4
+      });
   const plaza = add(g, new THREE.CircleGeometry(30.5, 112), mat, 0, 0, 2, false);
   plaza.rotation.x = -Math.PI / 2;
   plaza.renderOrder = 1;
@@ -566,7 +590,7 @@ export function pavilion() {
     c.fillStyle = "#ffe8aa";
     c.textAlign = "center";
     c.shadowColor = "rgba(255, 200, 90, 0.75)";
-    c.shadowBlur = 18;
+    c.shadowBlur = isMobileDevice ? 0 : 18;
     c.font = '700 46px "Playfair Display", Georgia, serif';
     c.fillText("★", W / 2, 78);
     c.font = '700 112px "Playfair Display", Georgia, serif';

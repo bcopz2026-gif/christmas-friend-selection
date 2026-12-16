@@ -1,7 +1,7 @@
 // Interactive Moving & Funny Land Objects: Ground Choo-Choo Train, Belly-Sliding Penguins, Prancing Reindeer, Runaway Gift Boxes, Wind-Up Nutcrackers & Bouncing Baubles.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { halo, microBump } from "./scenery.js";
+import { halo, isMobileDevice, microBump } from "./scenery.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -29,23 +29,27 @@ const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
 const cone = (r, h, s = 16) => new THREE.ConeGeometry(r, h, s);
 const ring = (r, t, s = 22) => new THREE.TorusGeometry(r, t, 10, s);
 
-const softMat = new THREE.MeshPhysicalMaterial({
-  vertexColors: true,
-  roughness: 0.52,
-  metalness: 0.06,
-  sheen: 0.6,
-  sheenColor: new THREE.Color("#ffffff"),
-  bumpMap: microBump,
-  bumpScale: 0.012
-});
-const shinyMat = new THREE.MeshPhysicalMaterial({
-  vertexColors: true,
-  roughness: 0.14,
-  metalness: 0.85,
-  clearcoat: 1.0,
-  clearcoatRoughness: 0.05,
-  envMapIntensity: 1.85
-});
+const softMat = isMobileDevice
+  ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.06 })
+  : new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.52,
+      metalness: 0.06,
+      sheen: 0.6,
+      sheenColor: new THREE.Color("#ffffff"),
+      bumpMap: microBump,
+      bumpScale: 0.012
+    });
+const shinyMat = isMobileDevice
+  ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0.85, envMapIntensity: 1.75 })
+  : new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.14,
+      metalness: 0.85,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 1.85
+    });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 function flush(parent, buckets) {

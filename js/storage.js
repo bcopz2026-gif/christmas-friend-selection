@@ -200,20 +200,30 @@ window.BcopzStorage = (function () {
   }
 
   async function set(key, value) {
-    await localSet(key, value);
+    writeDepth++;
     try {
-      return await remoteSet(key, value);
-    } catch {
-      return false;
+      await localSet(key, value);
+      try {
+        return await remoteSet(key, value);
+      } catch {
+        return false;
+      }
+    } finally {
+      writeDepth = Math.max(0, writeDepth - 1);
     }
   }
 
   async function remove(key) {
-    await localRemove(key);
+    writeDepth++;
     try {
-      return await remoteRemove(key);
-    } catch {
-      return false;
+      await localRemove(key);
+      try {
+        return await remoteRemove(key);
+      } catch {
+        return false;
+      }
+    } finally {
+      writeDepth = Math.max(0, writeDepth - 1);
     }
   }
 
