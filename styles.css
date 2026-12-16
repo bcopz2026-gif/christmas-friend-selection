@@ -513,12 +513,11 @@ body[data-theme="crimson"] .panel-card {
 .bottom-cta-wrap {
   position: absolute;
   bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 24px;
   z-index: 10;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   pointer-events: none;
 }
@@ -589,113 +588,150 @@ body[data-theme="crimson"] .panel-card {
   font-size: 0.9rem;
 }
 
-/* Center-Bottom Ornate BCOPZ Decorative Bar */
-.bcopz-bottom-bar {
+/* Center-Bottom Decorated BCOPZ Name Board (3D Gold Letters + Holly + Crimson Ribbon + Fairy Fence) */
+.bcopz-center-board {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+  max-width: calc(100vw - 20px);
+}
+
+.board-fence {
+  width: 118px;
+  height: 56px;
+  flex-shrink: 1;
+  filter: drop-shadow(0 6px 12px rgba(3, 6, 18, 0.72));
+}
+
+.fence-bulb {
+  animation: bulbTwinkle 2.1s infinite ease-in-out;
+  filter: drop-shadow(0 0 6px #ffd468);
+}
+.fence-bulb.fb1 { animation-delay: 0s; }
+.fence-bulb.fb2 { animation-delay: 0.65s; }
+.fence-bulb.fb3 { animation-delay: 1.3s; }
+
+@keyframes bulbTwinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.board-centerpiece {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 4px 2px;
+  flex-shrink: 0;
+}
+
+.board-holly {
+  width: 48px;
+  height: 40px;
+  margin-bottom: 2px;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.68));
+  flex-shrink: 0;
+}
+
+.board-title-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 -4px;
+}
+
+.board-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -4px;
+  z-index: 2;
+}
+
+.board-sparkle {
+  color: #ffe89e;
+  font-size: 0.85rem;
+  text-shadow: 0 0 10px rgba(255, 214, 120, 0.9);
+}
+
+.board-brand-text {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 800;
+  font-size: 2.15rem;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  padding-left: 0.1em;
+  background: linear-gradient(180deg, #fffdf4 0%, #ffe69e 38%, #eab656 72%, #b57722 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 2px 0 #70410b)
+    drop-shadow(0 3px 0 #3f2103)
+    drop-shadow(0 6px 14px rgba(2, 5, 16, 0.85))
+    drop-shadow(0 0 14px rgba(255, 212, 118, 0.45));
+  white-space: nowrap;
+}
+
+.board-ribbon {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 7px 24px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(16, 26, 58, 0.92) 0%, rgba(7, 12, 30, 0.96) 100%);
-  border: 1.5px solid rgba(255, 214, 130, 0.62);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  gap: 8px;
+  padding: 5px 20px;
+  min-width: 196px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #c92534 0%, #9b1623 55%, #730d18 100%);
+  border: 1.5px solid rgba(255, 214, 130, 0.82);
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 218, 0.35),
-    inset 0 -1px 0 rgba(255, 200, 100, 0.16),
-    0 0 26px rgba(255, 214, 120, 0.22),
-    0 10px 26px rgba(3, 5, 16, 0.72);
-  max-width: calc(100vw - 24px);
-  overflow: visible;
+    inset 0 1px 0 rgba(255, 224, 175, 0.45),
+    0 6px 18px rgba(3, 5, 16, 0.78),
+    0 0 20px rgba(201, 37, 52, 0.35);
 }
 
-.bcopz-bottom-bar::before {
+.board-ribbon::before,
+.board-ribbon::after {
   content: "";
   position: absolute;
-  inset: 3px;
-  border-radius: 999px;
-  border: 1px dashed rgba(255, 224, 148, 0.28);
-  pointer-events: none;
-}
-
-.bar-lights {
-  position: absolute;
-  top: -4px;
-  left: 22px;
-  right: 22px;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.bar-bulb {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  animation: bulbTwinkle 2.2s infinite ease-in-out;
-}
-.bar-bulb.b1 { background: #ffd166; box-shadow: 0 0 8px #ffd166; animation-delay: 0s; }
-.bar-bulb.b2 { background: #ff5c7c; box-shadow: 0 0 8px #ff5c7c; animation-delay: 0.4s; }
-.bar-bulb.b3 { background: #64e8ff; box-shadow: 0 0 8px #64e8ff; animation-delay: 0.8s; }
-.bar-bulb.b4 { background: #4ade80; box-shadow: 0 0 8px #4ade80; animation-delay: 1.2s; }
-.bar-bulb.b5 { background: #ffd166; box-shadow: 0 0 8px #ffd166; animation-delay: 1.6s; }
-.bar-bulb.b6 { background: #ff5c7c; box-shadow: 0 0 8px #ff5c7c; animation-delay: 2.0s; }
-
-@keyframes bulbTwinkle {
-  0%, 100% { opacity: 0.95; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.76); }
-}
-
-.bar-holly {
-  width: 30px;
-  height: 22px;
-  flex-shrink: 0;
-  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
-}
-
-.bar-ornament-star {
-  color: #ffe28a;
-  font-size: 0.78rem;
-  text-shadow: 0 0 8px rgba(255, 214, 120, 0.8);
-}
-
-.bar-filigree {
-  width: 24px;
-  height: 1.5px;
-  background: linear-gradient(90deg, rgba(255, 214, 130, 0.12), rgba(255, 224, 150, 0.9));
-  border-radius: 2px;
-}
-
-.bar-filigree-right {
-  background: linear-gradient(90deg, rgba(255, 224, 150, 0.9), rgba(255, 214, 130, 0.12));
-}
-
-.bar-emblem {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bar-crown-star {
+  top: 4px;
   width: 14px;
-  height: 14px;
-  color: #ffe89e;
-  filter: drop-shadow(0 0 6px rgba(255, 214, 120, 0.75));
+  height: calc(100% - 4px);
+  background: linear-gradient(180deg, #8b121e 0%, #5c0911 100%);
+  border-top: 1px solid rgba(255, 214, 130, 0.65);
+  border-bottom: 1px solid rgba(255, 214, 130, 0.55);
+  z-index: -1;
+}
+.board-ribbon::before {
+  left: -10px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%);
+}
+.board-ribbon::after {
+  right: -10px;
+  clip-path: polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%);
 }
 
-.bar-brand-text {
-  font-family: "Playfair Display", Georgia, serif;
+.ribbon-snow {
+  color: #ffe39c;
+  font-size: 0.74rem;
+  text-shadow: 0 0 6px rgba(255, 218, 128, 0.7);
+}
+
+.ribbon-text {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.72rem;
   font-weight: 700;
-  font-size: 1.18rem;
-  letter-spacing: 0.22em;
-  padding-left: 0.22em;
-  background: linear-gradient(180deg, #fffdf5 0%, #ffe39c 55%, #d69c3e 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 8px rgba(255, 209, 102, 0.38));
+  letter-spacing: 0.16em;
+  color: #fff6dc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   white-space: nowrap;
 }
 
@@ -1476,6 +1512,21 @@ body[data-theme="crimson"] .panel-card {
   }
 }
 
+@media (max-width: 1120px) {
+  .board-fence {
+    width: 72px;
+    height: 44px;
+  }
+  .bottom-cta-wrap {
+    bottom: 84px;
+    left: 14px;
+  }
+  .cta-pill {
+    font-size: 0.8rem;
+    padding: 7px 14px;
+  }
+}
+
 @media (max-width: 780px) {
   .top-nav-bar {
     top: 10px;
@@ -1493,33 +1544,38 @@ body[data-theme="crimson"] .panel-card {
     max-width: calc(100vw - 28px);
   }
   .bottom-cta-wrap {
-    bottom: 10px;
+    bottom: 76px;
     left: 50%;
     transform: translateX(-50%);
-    gap: 6px;
   }
   .cta-pill {
-    font-size: 0.75rem;
-    padding: 6px 13px;
+    font-size: 0.72rem;
+    padding: 5px 12px;
   }
-  .bcopz-bottom-bar {
-    gap: 6px;
-    padding: 5px 15px;
+  .bcopz-center-board {
+    bottom: 6px;
   }
-  .bar-holly {
-    width: 24px;
-    height: 18px;
+  .board-fence {
+    width: 48px;
+    height: 36px;
   }
-  .bar-filigree {
-    width: 12px;
+  .board-holly {
+    width: 34px;
+    height: 28px;
   }
-  .bar-brand-text {
-    font-size: 0.98rem;
-    letter-spacing: 0.18em;
-    padding-left: 0.18em;
+  .board-brand-text {
+    font-size: 1.48rem;
+  }
+  .board-ribbon {
+    min-width: 148px;
+    padding: 4px 13px;
+  }
+  .ribbon-text {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
   }
   .bottom-right-hud {
-    bottom: 92px;
+    bottom: 112px;
     right: 10px;
   }
   .landmark-stack {
@@ -1550,7 +1606,6 @@ body[data-theme="crimson"] .panel-card {
   .nav-pill,
   .theme-popover,
   .cta-pill,
-  .bcopz-bottom-bar,
   .cam-btn,
   .landmark-btn,
   .modal-backdrop {
@@ -1559,7 +1614,6 @@ body[data-theme="crimson"] .panel-card {
   }
   .nav-pill,
   .cta-pill,
-  .bcopz-bottom-bar,
   .landmark-btn {
     background: rgba(9, 15, 38, 0.94);
   }
