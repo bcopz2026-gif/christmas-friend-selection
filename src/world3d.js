@@ -90,20 +90,26 @@ class WorldEngine {
     canvas.parentElement.insertBefore(this.layer, canvas.nextSibling);
     this.bounds = { hw: 13, z0: -2.5, z1: 11 };
 
+    this.mobile = S.isMobileDevice;
+    this.lowEnd = S.isLowEndDevice;
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      this.renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !this.lowEnd,
+        precision: this.lowEnd ? "mediump" : "highp",
+        powerPreference: "high-performance"
+      });
     } catch {
       this.renderer = null;
       this.layer.innerHTML = '<p class="no-webgl">3D graphics are not available in this browser. You can still use “Random Pick” and the roster.</p>';
       return;
     }
-    this.mobile = S.isMobileDevice;
-    this.quality = this.mobile ? 1 : 2;
+    this.quality = this.lowEnd ? 0 : (this.mobile ? 1 : 2);
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.04;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = this.mobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    this.renderer.shadowMap.autoUpdate = !this.mobile;
+    this.renderer.shadowMap.enabled = !(this.lowEnd && this.mobile);
+    this.renderer.shadowMap.type = this.mobile || this.lowEnd ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = !(this.mobile || this.lowEnd);
     this._shadowFrame = 2;
     this._tmpA = new THREE.Vector3();
     this._tmpB = new THREE.Vector3();
@@ -147,8 +153,10 @@ class WorldEngine {
     }));
     scene.add(this.sky);
 
-    for (let i = 0; i < 4; i++) {
-      const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(250, 38, 120, 1), new THREE.ShaderMaterial({
+    const ribbonCount = this.lowEnd ? 2 : 4;
+    const ribbonSegs = this.lowEnd ? 48 : 120;
+    for (let i = 0; i < ribbonCount; i++) {
+      const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(250, 38, ribbonSegs, 1), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
         uniforms: { time: u.time, a: u.a, b: u.b, strength: u.strength, seed: { value: i * 2.1 } },
         vertexShader: "uniform float time,seed; varying vec2 v; void main(){ v=uv; vec3 p=position; p.y+=sin(p.x*.04+time*.28+seed)*8.; p.z+=cos(p.x*.065+time*.22+seed)*11.; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }",
@@ -168,7 +176,7 @@ class WorldEngine {
       p.frustumCulled = false; scene.add(p);
       return p;
     };
-    points(this.mobile ? 900 : 1600, () => { const a = rand(0, 6.283), y = Math.pow(Math.random(), 1.15) * 0.9 + 0.08, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(170); },
+    points(this.lowEnd ? 450 : this.mobile ? 900 : 1600, () => { const a = rand(0, 6.283), y = Math.pow(Math.random(), 1.15) * 0.9 + 0.08, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(170); },
       new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: u,
         vertexShader: "attribute float seed; uniform float time,scale; varying float a; void main(){ a=.42+.58*sin(time*(1.+seed*3.)+seed*40.); gl_PointSize=(1.1+seed*seed*2.8)*scale; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
@@ -176,7 +184,8 @@ class WorldEngine {
       }));
 
     // Crisp subtle snowfall sparkles (kept light & clear of camera lens)
-    this.snow = (this.mobile ? [[140, 0.045, 0.55], [75, 0.075, 0.85]] : [[260, 0.045, 0.55], [140, 0.075, 0.85]]).map(([count, size, speed]) =>
+    const snowCfg = this.lowEnd ? [[90, 0.055, 0.6]] : (this.mobile ? [[140, 0.045, 0.55], [75, 0.075, 0.85]] : [[260, 0.045, 0.55], [140, 0.075, 0.85]]);
+    this.snow = snowCfg.map(([count, size, speed]) =>
       points(count, () => V(rand(-28, 28), rand(0, 20), rand(-20, 14)), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: u.time, scale: u.scale, size: { value: size }, speed: { value: speed } },
         vertexShader: "attribute float seed; uniform float time,scale,size,speed; varying float a; varying vec3 col; void main(){ vec3 p=position; p.y=mod(p.y-time*speed*(.6+seed*.5),20.); p.x+=sin(time*.7+seed*30.)*.55; p.z+=cos(time*.5+seed*17.)*.4; vec4 m=modelViewMatrix*vec4(p,1.); a=.45+.45*seed; col=mix(vec3(0.85,0.96,1.0), vec3(1.0,0.9,0.65), step(0.65, seed)); gl_PointSize=min(12.,size*scale*650./max(1.,-m.z)); gl_Position=projectionMatrix*m; }",
@@ -283,7 +292,7 @@ class WorldEngine {
     this.proxRing.visible = false;
     scene.add(this.proxRing);
 
-    this.fx = new Particles(scene, this.mobile ? 800 : 1800, THREE.AdditiveBlending);
+    this.fx = new Particles(scene, this.lowEnd ? 360 : this.mobile ? 800 : 1800, THREE.AdditiveBlending);
     this.rockets = [];
 
     this.ray = new THREE.Raycaster();
@@ -379,13 +388,14 @@ class WorldEngine {
   _applyQuality(preserveCamera = true) {
     const q = this.quality;
     this._syncPixelRatio();
+    this.renderer.shadowMap.enabled = q > 0;
     this.sun.castShadow = q > 0;
     const size = this.mobile ? 768 : (q === 2 ? 2048 : 1024);
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     }
-    this.snow[0].visible = q > 0;
+    this.snow[0].visible = this.lowEnd || q > 0;
     if (this.reflector) this.reflector.visible = !this.mobile && q === 2;
     this._resize(preserveCamera);
   }
@@ -748,7 +758,7 @@ class WorldEngine {
 
   start() {
     if (!this.renderer) return;
-    const maxQuality = this.mobile ? 1 : 2;
+    const maxQuality = this.lowEnd || this.mobile ? 1 : 2;
     let last = performance.now(), frames = 0, since = last, lowStreak = 0, highStreak = 0;
     const resetWindow = (now = performance.now()) => { frames = 0; since = now; lowStreak = 0; highStreak = 0; };
     document.addEventListener("visibilitychange", () => resetWindow());
@@ -758,7 +768,7 @@ class WorldEngine {
       if (now - last > 300 || document.hidden) { frames = 0; since = now; last = now; }
       else last = now;
       this.update(dt);
-      if (this.mobile && this.sun.castShadow && (this._shadowFrame = (this._shadowFrame + 1) % 3) === 0) {
+      if ((this.mobile || this.lowEnd) && this.sun.castShadow && (this._shadowFrame = (this._shadowFrame + 1) % 3) === 0) {
         this.renderer.shadowMap.needsUpdate = true;
       }
       this.renderer.render(this.scene, this.camera);

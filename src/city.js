@@ -1,7 +1,7 @@
 // Soft-3D Christmas City & Minute Corner Details: alpine townhouses, clock tower, market stalls, decorated trees, snowmen, benches, candy canes, gift piles, signposts & chimney smoke.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { canvasTexture, glowTexture, halo, isMobileDevice, microBump } from "./scenery.js";
+import { canvasTexture, glowTexture, halo, isLowEndDevice, isMobileDevice, microBump } from "./scenery.js";
 
 let seed = 409;
 const rnd = (a = 0, b = 1) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
@@ -941,7 +941,7 @@ export function createChristmasCity(scene) {
   const driftMat = isMobileDevice
     ? new THREE.MeshStandardMaterial({ color: "#eef6ff", roughness: 0.55 })
     : new THREE.MeshPhysicalMaterial({ color: "#eef6ff", roughness: 0.55, sheen: 0.75, sheenColor: new THREE.Color("#dceeff") });
-  const driftCount = 24;
+  const driftCount = isLowEndDevice ? 10 : 24;
   const drifts = new THREE.InstancedMesh(driftGeo, driftMat, driftCount);
   for (let i = 0; i < driftCount; i++) {
     const a = (i / driftCount) * Math.PI * 2;
@@ -1055,7 +1055,7 @@ export function createChristmasCity(scene) {
   trainCars.forEach((c) => group.add(c));
 
   // 9) Floating Warm Sky Lanterns drifting gently in the starry night sky
-  const lanternCount = 24;
+  const lanternCount = isLowEndDevice ? 10 : 24;
   const skyLanterns = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.28, 0.2, 0.52, 10),
     new THREE.MeshBasicMaterial({ color: "#ffd884" }),

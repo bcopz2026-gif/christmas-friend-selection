@@ -7,12 +7,19 @@ export const isMobileDevice =
   (typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ||
   (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
 
+export const isLowEndDevice =
+  (typeof navigator !== "undefined" &&
+    ((typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 4) ||
+      (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4))) ||
+  (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+
 let seed = 7;
 export const rnd = (a = 0, b = 1) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
 
 export function canvasTexture(w, h, draw, srgb = true) {
   const c = document.createElement("canvas");
-  const k = isMobileDevice && Math.max(w, h) > 1024 ? 1024 / Math.max(w, h) : 1;
+  const maxTex = isLowEndDevice ? 512 : isMobileDevice ? 1024 : 0;
+  const k = maxTex && Math.max(w, h) > maxTex ? maxTex / Math.max(w, h) : 1;
   c.width = Math.round(w * k);
   c.height = Math.round(h * k);
   const ctx = c.getContext("2d");
@@ -20,7 +27,7 @@ export function canvasTexture(w, h, draw, srgb = true) {
   draw(ctx, w, h);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = isMobileDevice ? 4 : 8;
+  t.anisotropy = isLowEndDevice ? 2 : isMobileDevice ? 4 : 8;
   return t;
 }
 
@@ -390,7 +397,7 @@ export function mountains() {
   geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
   geo.computeVertexNormals();
   const range = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.78, metalness: 0.05, bumpMap: microBump, bumpScale: 0.25
+    vertexColors: true, roughness: 0.78, metalness: 0.05, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.25
   }));
   g.add(range);
 

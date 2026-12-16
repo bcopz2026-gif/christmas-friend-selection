@@ -1,6 +1,6 @@
 // Fine-detail layer: flowing marble inlay, rotating astrolabe, glowing bollards, twinkling fairy garlands, floor glints.
 import * as THREE from "three";
-import { canvasTexture, glowTexture, halo, isMobileDevice } from "./scenery.js";
+import { canvasTexture, glowTexture, halo, isLowEndDevice, isMobileDevice } from "./scenery.js";
 
 let s = 311;
 const r = (a = 0, b = 1) => a + ((s = (s * 16807) % 2147483647) / 2147483647) * (b - a);
@@ -164,13 +164,13 @@ export function createDetails(scene) {
   for (let i = 0; i < N; i += 3) halo(group, "#ffcf7a", 2.4, spots[i].x, 1.68, spots[i].z, 0.35);
 
   // 4) Micro glints scattered across the polished floor
-  group.add(twinkle(isMobileDevice ? 220 : 650, () => {
+  group.add(twinkle(isLowEndDevice ? 80 : isMobileDevice ? 220 : 650, () => {
     const a = r(0, 6.283), d = Math.sqrt(r()) * 28;
     return new THREE.Vector3(Math.cos(a) * d, 0.07, CZ + Math.sin(a) * d);
   }, (i) => (i % 3 ? "#ffe9b0" : "#bfe6ff"), 0.22, uni));
 
   // 5) Drifting golden fireflies rising around the crystal citadel
-  const fly = twinkle(isMobileDevice ? 48 : 120, () => new THREE.Vector3(r(-9, 9), r(1, 15), -10.8 + r(-5, 5)), "#ffe08a", 0.34, uni);
+  const fly = twinkle(isLowEndDevice ? 24 : isMobileDevice ? 48 : 120, () => new THREE.Vector3(r(-9, 9), r(1, 15), -10.8 + r(-5, 5)), "#ffe08a", 0.34, uni);
   group.add(fly);
 
   return {

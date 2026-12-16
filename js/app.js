@@ -576,7 +576,7 @@
     });
   });
 
-  function resizeImageFile(file, maxSize = 360) {
+  function resizeImageFile(file, maxSize = (navigator.deviceMemory && navigator.deviceMemory <= 4 ? 256 : 360)) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
