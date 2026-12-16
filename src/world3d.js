@@ -95,6 +95,7 @@ class WorldEngine {
     try {
       this.renderer = new THREE.WebGLRenderer({
         canvas,
+        stencil: false,
         antialias: !this.lowEnd,
         precision: this.lowEnd ? "mediump" : "highp",
         powerPreference: "high-performance"
@@ -134,7 +135,7 @@ class WorldEngine {
     this.uni = { time: { value: 0 }, top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, strength: { value: 0.25 }, scale: { value: 1 } };
     const u = this.uni;
 
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(190, 36, 24), new THREE.ShaderMaterial({
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(190, this.lowEnd ? 18 : 36, this.lowEnd ? 12 : 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
       vertexShader: "varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
       fragmentShader: `uniform vec3 top,mid,low,horizon; uniform float time; varying vec3 p;
@@ -196,7 +197,7 @@ class WorldEngine {
     this.sleigh.group.scale.setScalar(0.95);
     scene.add(this.sleigh.group);
 
-    this.hemi = new THREE.HemisphereLight("#cceeff", "#132240", 0.78);
+    this.hemi = new THREE.HemisphereLight("#cceeff", "#132240", this.lowEnd ? 1.12 : 0.78);
     this.sun = new THREE.DirectionalLight("#fff2dc", 1.62);
     this.sun.position.set(16, 22, 18);
     this.sun.castShadow = true;
@@ -361,16 +362,18 @@ class WorldEngine {
     c.screenSpacePanning = true;
     c.addEventListener("start", () => (this.flight = null));
 
-    const env = new THREE.Scene();
-    env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide })));
-    for (const [color, k, x, y, z, r] of [["#ffd68a", 7, 8, 6, 8, 2.8], ["#7fe0ff", 5.5, -10, 10, 2, 3.2], ["#ffe4b8", 5, -4, 2, -12, 2.2], ["#ff9eb8", 3.5, 14, 4, -8, 2.0]]) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
-      m.position.set(x, y, z); env.add(m);
+    if (!this.lowEnd) {
+      const env = new THREE.Scene();
+      env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide })));
+      for (const [color, k, x, y, z, r] of [["#ffd68a", 7, 8, 6, 8, 2.8], ["#7fe0ff", 5.5, -10, 10, 2, 3.2], ["#ffe4b8", 5, -4, 2, -12, 2.2], ["#ff9eb8", 3.5, 14, 4, -8, 2.0]]) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
+        m.position.set(x, y, z); env.add(m);
+      }
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pm.fromScene(env, 0.04).texture;
+      this.scene.environmentIntensity = 0.68;
+      pm.dispose();
     }
-    const pm = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pm.fromScene(env, 0.04).texture;
-    this.scene.environmentIntensity = 0.68;
-    pm.dispose();
   }
 
   _syncPixelRatio() {
@@ -1113,9 +1116,14 @@ class WorldEngine {
       const el = this.tags[n] || (this.tags[n] = this.layer.appendChild(document.createElement("div")));
       n++;
       if (el.textContent !== text) el.textContent = text;
-      el.className = `tag ${kind}`;
-      el.style.display = "";
-      el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+      const cls = `tag ${kind}`;
+      if (el._cls !== cls) { el._cls = cls; el.className = cls; }
+      if (el._vis !== true) { el._vis = true; el.style.display = ""; }
+      const rx = Math.round(p.x * 2) / 2, ry = Math.round(p.y * 2) / 2;
+      if (el._lx !== rx || el._ly !== ry) {
+        el._lx = rx; el._ly = ry;
+        el.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -100%)`;
+      }
     };
     for (const s of this.santas) {
       if (!s.visible || s.vanishing) continue;
@@ -1123,10 +1131,17 @@ class WorldEngine {
       if (!hot && !found && !(done && this.showNameTags)) continue;
       const person = this.participantMap.get(s.participantId);
       const text = done && person && (this.showNameTags || hot) ? `✓ ${person.name}` : `Santa #${String(s.santaIndex).padStart(2, "0")}`;
-      show(text, V(s.x, (s.y || 0) + 1.95 * s.size, s.z), done ? "done" : hot || found ? "hot" : "");
+      this._tmpB.set(s.x, (s.y || 0) + 1.95 * s.size, s.z);
+      show(text, this._tmpB, done ? "done" : hot || found ? "hot" : "");
     }
-    if (prop) show(prop.userData.label, V(prop.position.x, prop.position.y + 2, prop.position.z), "prop");
-    for (let i = n; i < this.tags.length; i++) this.tags[i].style.display = "none";
+    if (prop) {
+      this._tmpB.set(prop.position.x, prop.position.y + 2, prop.position.z);
+      show(prop.userData.label, this._tmpB, "prop");
+    }
+    for (let i = n; i < this.tags.length; i++) {
+      const el = this.tags[i];
+      if (el._vis !== false) { el._vis = false; el.style.display = "none"; }
+    }
   }
 }
 

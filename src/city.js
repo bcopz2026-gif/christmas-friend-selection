@@ -1115,11 +1115,13 @@ export function createChristmasCity(scene) {
       if (animated.workshopGear) {
         animated.workshopGear.rotation.z = t * 0.65;
       }
-      canopyBulbs.forEach((_, idx) => {
-        const pulse = 1.1 + 0.75 * Math.sin(t * 4.5 - idx * 0.7);
-        bulbInst.setColorAt(idx, cColor.set(bulbPalette[idx % bulbPalette.length]).multiplyScalar(pulse));
-      });
-      if (bulbInst.instanceColor) bulbInst.instanceColor.needsUpdate = true;
+      if (!isLowEndDevice || (Math.floor(t * 15) & 3) === 0) {
+        canopyBulbs.forEach((_, idx) => {
+          const pulse = 1.1 + 0.75 * Math.sin(t * 4.5 - idx * 0.7);
+          bulbInst.setColorAt(idx, cColor.set(bulbPalette[idx % bulbPalette.length]).multiplyScalar(pulse));
+        });
+        if (bulbInst.instanceColor) bulbInst.instanceColor.needsUpdate = true;
+      }
       animated.lanterns.forEach((p, i) => {
         p.rotation.z = Math.sin(t * 1.9 + i * 1.4) * 0.08;
       });

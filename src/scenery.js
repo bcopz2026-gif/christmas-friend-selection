@@ -62,8 +62,8 @@ const marbleMat = isMobileDevice
 const trimMarble = isMobileDevice
   ? new THREE.MeshStandardMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, envMapIntensity: 1.25 })
   : new THREE.MeshPhysicalMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, clearcoat: 0.45, clearcoatRoughness: 0.2, bumpMap: microBump, bumpScale: 0.018, envMapIntensity: 1.3 });
-const goldMat = isMobileDevice
-  ? new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.18, metalness: 0.9, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.1 })
+const goldMat = isMobileDevice || isLowEndDevice
+  ? new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.22, metalness: isLowEndDevice ? 0.28 : 0.86, emissive: "#6b4712", emissiveIntensity: isLowEndDevice ? 0.42 : 0.34, envMapIntensity: 1.9 })
   : new THREE.MeshPhysicalMaterial({ color: "#f4cd78", roughness: 0.16, metalness: 0.92, clearcoat: 1.0, clearcoatRoughness: 0.06, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.3 });
 const cache = new Map();
 const shared = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
@@ -76,10 +76,11 @@ function add(parent, geo, mat, x = 0, y = 0, z = 0, shadow = true) {
   parent.add(m);
   return m;
 }
+const seg = (s) => (isLowEndDevice ? Math.max(6, Math.round(s * 0.55)) : isMobileDevice ? Math.max(8, Math.round(s * 0.78)) : s);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const ball = (r, s = 18) => new THREE.SphereGeometry(r, s, Math.round(s * 0.75));
-const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
-const cone = (r, h, s = 20) => new THREE.ConeGeometry(r, h, s);
+const ball = (r, s = 18) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(5, Math.round(n * 0.75))); };
+const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, seg(s));
+const cone = (r, h, s = 20) => new THREE.ConeGeometry(r, h, seg(s));
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function halo(parent, color, size, x, y, z, opacity = 0.75) {
@@ -295,15 +296,14 @@ export function ground() {
 
   const map = canvasTexture(2048, 2048, draw(false));
   const roughnessMap = canvasTexture(1024, 1024, draw(true), false);
-  const mat = isMobileDevice
+  const mat = isMobileDevice || isLowEndDevice
     ? new THREE.MeshStandardMaterial({
         map,
         roughnessMap,
-        roughness: 0.22,
-        metalness: 0.14,
-        transparent: true,
-        opacity: 0.88,
-        envMapIntensity: 1.4
+        roughness: 0.24,
+        metalness: isLowEndDevice ? 0.08 : 0.14,
+        transparent: false,
+        envMapIntensity: 1.3
       })
     : new THREE.MeshPhysicalMaterial({
         map,
@@ -318,7 +318,7 @@ export function ground() {
         opacity: 0.82,
         envMapIntensity: 1.4
       });
-  const plaza = add(g, new THREE.CircleGeometry(30.5, 112), mat, 0, 0, 2, false);
+  const plaza = add(g, new THREE.CircleGeometry(30.5, isLowEndDevice ? 48 : isMobileDevice ? 72 : 112), mat, 0, 0, 2, false);
   plaza.rotation.x = -Math.PI / 2;
   plaza.renderOrder = 1;
 
@@ -340,7 +340,7 @@ export function ground() {
     transparent: true,
     depthWrite: false
   });
-  const apron = add(g, new THREE.CircleGeometry(155, 64), apronMat, 0, -0.22, -10, false);
+  const apron = add(g, new THREE.CircleGeometry(155, isLowEndDevice ? 32 : 64), apronMat, 0, -0.22, -10, false);
   apron.rotation.x = -Math.PI / 2;
 
   const goldGlow = light("#ffd578", 2.1);
@@ -367,7 +367,7 @@ export function mountains() {
   const g = new THREE.Group();
   seed = 73;
   // Sculpted multi-ridged alpine range with granite slopes & crisp moonlit snow caps
-  const geo = new THREE.PlaneGeometry(240, 68, 120, 32);
+  const geo = new THREE.PlaneGeometry(240, 68, isLowEndDevice ? 48 : isMobileDevice ? 72 : 120, isLowEndDevice ? 16 : 26);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const cols = new Float32Array(pos.count * 3);
@@ -1002,10 +1002,10 @@ export function nameBoard(brand = "BCOPZ") {
     map: makeWordTex(true),
     alphaTest: 0.35,
     side: THREE.DoubleSide,
-    roughness: 0.22,
-    metalness: 0.82,
+    roughness: 0.24,
+    metalness: isLowEndDevice ? 0.28 : 0.82,
     emissive: new THREE.Color("#6e4710"),
-    emissiveIntensity: 0.24,
+    emissiveIntensity: isLowEndDevice ? 0.38 : 0.24,
     envMapIntensity: 2.15
   });
   const wordBackMat = new THREE.MeshStandardMaterial({
@@ -1013,16 +1013,17 @@ export function nameBoard(brand = "BCOPZ") {
     alphaTest: 0.35,
     side: THREE.DoubleSide,
     roughness: 0.36,
-    metalness: 0.68,
+    metalness: isLowEndDevice ? 0.24 : 0.68,
     emissive: new THREE.Color("#3a2206"),
-    emissiveIntensity: 0.18,
+    emissiveIntensity: 0.22,
     envMapIntensity: 1.4
   });
   const wordGeo = new THREE.PlaneGeometry(4.4, 1.3);
-  const layers = 10;
+  const layers = isLowEndDevice ? 5 : 10;
+  const stepZ = layers > 1 ? 0.22 / (layers - 1) : 0;
   for (let i = 0; i < layers; i++) {
     const isFace = i === layers - 1 || i === 0;
-    add(g, wordGeo, isFace ? wordFrontMat : wordBackMat, 0, 1.24, -0.11 + i * 0.024, false);
+    add(g, wordGeo, isFace ? wordFrontMat : wordBackMat, 0, 1.24, -0.11 + i * stepZ, false);
   }
   const boardHalo = halo(g, "#ffd472", 3.6, 0, 1.22, 0.14, 0.24);
   const starMat = light("#fff0b5", 2.2);
@@ -1106,7 +1107,7 @@ export function nameBoard(brand = "BCOPZ") {
       const mat = new THREE.MeshBasicMaterial({ color: "#ffe596" });
       const b = add(g, ball(0.055, 8), mat, lx, ly, lz, false);
       bulbs.push({ mesh: b, phase: i * 0.9 + (s > 0 ? 1.5 : 0) });
-      halo(g, "#ffd470", 0.48, lx, ly, lz + 0.01, 0.38);
+      if (!isLowEndDevice) halo(g, "#ffd470", 0.48, lx, ly, lz + 0.01, 0.38);
       if (i < lightsCount - 1) {
         const nf = (i + 1) / (lightsCount - 1);
         const nx = THREE.MathUtils.lerp(startX, endX, nf);
