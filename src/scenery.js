@@ -814,3 +814,154 @@ export function sleigh() {
   halo(g, "#ffd474", 1.2, 7.4, 1.35, 0.3, 1);
   return { group: g, legs };
 }
+
+export function nameBoard(brand = "BCOPZ") {
+  const g = new THREE.Group();
+  const wood = shared("boardWood", () => std("#7a4624", { roughness: 0.72, metalness: 0.04 }));
+  const snow = shared("boardSnow", () => std("#f2f7ff", { roughness: 0.45 }));
+  const crimson = shared("boardCrimson", () => std("#9c1624", { roughness: 0.42, metalness: 0.1 }));
+  const crimsonBack = shared("boardCrimsonBack", () => std("#6e0d17", { roughness: 0.48 }));
+  const hollyLeaf = shared("boardHollyLeaf", () => std("#1e7644", { roughness: 0.45, metalness: 0.06 }));
+  const hollyDark = shared("boardHollyDark", () => std("#13522e", { roughness: 0.5 }));
+  const berry = shared("boardBerry", () => std("#e63946", { roughness: 0.25, metalness: 0.1 }));
+  const wireMat = shared("boardWire", () => std("#d9b468", { roughness: 0.4, metalness: 0.6 }));
+
+  // Marble & gold base plinth anchored on platform
+  add(g, box(4.9, 0.16, 0.64), trimMarble, 0, 0.08, 0);
+  add(g, box(4.5, 0.12, 0.46), goldMat, 0, 0.19, 0);
+
+  // Sculpted Crimson MERRY CHRISTMAS Ribbon Banner + Folded Tail Flaps
+  add(g, box(3.96, 0.42, 0.16), crimson, 0, 0.44, 0);
+  add(g, box(4.02, 0.045, 0.18), goldMat, 0, 0.65, 0);
+  add(g, box(4.02, 0.045, 0.18), goldMat, 0, 0.23, 0);
+  for (const s of [-1, 1]) {
+    const tail = add(g, box(0.7, 0.36, 0.1), crimsonBack, s * 2.18, 0.4, -0.09);
+    tail.rotation.y = s * 0.34;
+    tail.rotation.z = s * -0.06;
+  }
+
+  const ribbonTex = canvasTexture(768, 128, (c, W, H) => {
+    c.fillStyle = "#9c1624";
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = "#ffd678";
+    c.lineWidth = 6;
+    c.strokeRect(4, 4, W - 8, H - 8);
+    c.fillStyle = "#fff4d2";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.shadowColor = "rgba(0,0,0,0.6)";
+    c.shadowBlur = isMobileDevice ? 0 : 8;
+    c.font = '700 48px "Outfit", system-ui, sans-serif';
+    c.fillText("❄  MERRY CHRISTMAS  ❄", W / 2, H / 2 + 2);
+  });
+  const ribFace = new THREE.MeshBasicMaterial({ map: ribbonTex });
+  add(g, new THREE.PlaneGeometry(3.86, 0.35), ribFace, 0, 0.44, 0.085, false);
+  const ribBackMesh = add(g, new THREE.PlaneGeometry(3.86, 0.35), ribFace, 0, 0.44, -0.085, false);
+  ribBackMesh.rotation.y = Math.PI;
+
+  // True 3D Extruded-Look Gold BCOPZ Letters above the Ribbon (open spacing lets Santas show behind)
+  const makeWordTex = (front) => canvasTexture(1024, 300, (c, W, H) => {
+    c.clearRect(0, 0, W, H);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = '800 220px "Playfair Display", Georgia, serif';
+    if (front) {
+      const grad = c.createLinearGradient(0, 35, 0, H - 35);
+      grad.addColorStop(0, "#fffdf4");
+      grad.addColorStop(0.36, "#ffe699");
+      grad.addColorStop(0.74, "#e6ad49");
+      grad.addColorStop(1, "#a86c1c");
+      c.lineJoin = "round";
+      c.lineWidth = 14;
+      c.strokeStyle = "#5c3408";
+      c.strokeText(brand, W / 2, H / 2 + 8);
+      c.fillStyle = grad;
+      c.fillText(brand, W / 2, H / 2 + 8);
+      c.lineWidth = 3;
+      c.strokeStyle = "#fff8dc";
+      c.strokeText(brand, W / 2, H / 2 + 8);
+    } else {
+      c.lineJoin = "round";
+      c.lineWidth = 16;
+      c.strokeStyle = "#4d2a06";
+      c.strokeText(brand, W / 2, H / 2 + 8);
+      c.fillStyle = "#7d4912";
+      c.fillText(brand, W / 2, H / 2 + 8);
+    }
+  });
+  const wordFrontMat = new THREE.MeshBasicMaterial({ map: makeWordTex(true), alphaTest: 0.35, side: THREE.DoubleSide });
+  const wordBackMat = new THREE.MeshBasicMaterial({ map: makeWordTex(false), alphaTest: 0.35, side: THREE.DoubleSide });
+  const wordGeo = new THREE.PlaneGeometry(4.4, 1.3);
+  for (let i = 0; i < 6; i++) {
+    const isFront = i === 5;
+    add(g, wordGeo, isFront ? wordFrontMat : wordBackMat, 0, 1.24, -0.09 + i * 0.036, false);
+  }
+  halo(g, "#ffd472", 3.6, 0, 1.22, 0.14, 0.45);
+
+  // Left & Right 3D Holly Leaf & Glossy Red Berry Clusters
+  for (const s of [-1, 1]) {
+    const hx = s * 2.24;
+    for (const [ox, oy, oz, rx, ry, rz, dark] of [
+      [0, 0.05, 0, 0.15, s * 0.4, s * -0.5, false],
+      [s * 0.14, 0.22, -0.04, 0.1, s * 0.2, s * -1.05, true],
+      [s * 0.18, -0.1, 0.03, -0.1, s * 0.3, s * 0.35, false],
+      [s * -0.1, 0.14, 0.05, 0.2, s * -0.2, s * 0.65, true]
+    ]) {
+      const leaf = add(g, ball(0.18, 10), dark ? hollyDark : hollyLeaf, hx + ox, 0.44 + oy, 0.14 + oz);
+      leaf.scale.set(1.75, 0.72, 0.28);
+      leaf.rotation.set(rx, ry, rz);
+    }
+    for (const [bx, by, bz] of [[0, 0.04, 0.09], [s * -0.11, 0.14, 0.07], [s * -0.07, -0.06, 0.1]]) {
+      add(g, ball(0.082, 10), berry, hx + bx, 0.44 + by, 0.14 + bz);
+    }
+  }
+
+  // Left & Right Fairy-Lit Wooden Fence Wings on the Platform
+  const bulbs = [];
+  for (const s of [-1, 1]) {
+    const startX = s * 2.65;
+    const endX = s * 6.95;
+    const midX = (startX + endX) / 2;
+    const span = Math.abs(endX - startX);
+    add(g, box(span, 0.1, 0.08), wood, midX, 0.74, -0.04);
+    add(g, box(span, 0.1, 0.08), wood, midX, 0.38, -0.04);
+
+    const posts = 4;
+    for (let i = 0; i < posts; i++) {
+      const t = i / (posts - 1);
+      const px = THREE.MathUtils.lerp(startX, endX, t);
+      add(g, box(0.18, 0.96, 0.16), wood, px, 0.48, -0.04);
+      const cap = add(g, cone(0.14, 0.16, 4), wood, px, 1.04, -0.04);
+      cap.rotation.y = Math.PI / 4;
+      add(g, ball(0.11, 8), snow, px, 1.07, -0.04, false).scale.set(1.25, 0.45, 1.2);
+    }
+
+    // Fairy light garlands & glowing bulbs draped between fence posts
+    const lightsCount = 7;
+    for (let i = 0; i < lightsCount; i++) {
+      const f = i / (lightsCount - 1);
+      const lx = THREE.MathUtils.lerp(startX, endX, f);
+      const sag = Math.sin(f * Math.PI * 3) * 0.08;
+      const ly = 0.88 - Math.abs(sag);
+      const mat = new THREE.MeshBasicMaterial({ color: "#ffe596" });
+      const b = add(g, ball(0.058, 8), mat, lx, ly, 0.05, false);
+      bulbs.push({ mesh: b, phase: i * 0.9 + (s > 0 ? 1.5 : 0) });
+      halo(g, "#ffd470", 0.55, lx, ly, 0.06, 0.45);
+      if (i < lightsCount - 1) {
+        const nx = THREE.MathUtils.lerp(startX, endX, (i + 1) / (lightsCount - 1));
+        const wire = add(g, box(Math.abs(nx - lx), 0.018, 0.018), wireMat, (lx + nx) / 2, ly, 0.04, false);
+        wire.rotation.z = Math.cos(f * Math.PI * 3) * 0.12 * s;
+      }
+    }
+  }
+
+  return {
+    group: g,
+    update(t) {
+      for (const b of bulbs) {
+        const k = 0.72 + 0.28 * Math.sin(t * 3.1 + b.phase);
+        b.mesh.material.color.setRGB(1.0 * k, 0.88 * k, 0.55 * k);
+      }
+    }
+  };
+}

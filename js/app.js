@@ -148,6 +148,9 @@
       } else if (propId === "islands" || propId === "sky") {
         window.FestiveAudio.playShootingStar();
         if (propId === "islands") showToast("✨ Wishes launch across the Magic Islands!");
+      } else if (propId === "board") {
+        window.FestiveAudio.playTreeSparkle();
+        showToast(`🎄 ${cfg.batchName || "BCOPZ"} wishes you a Merry Christmas!`);
       } else if (propId === "land-train") {
         window.FestiveAudio.playChurchBells();
         showToast("🚂 Choo-choo! Santa's Plaza Express hit turbo speed!");

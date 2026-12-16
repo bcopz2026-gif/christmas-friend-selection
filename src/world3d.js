@@ -198,8 +198,9 @@ class WorldEngine {
     this.pavilion = S.pavilion();
     this.skyGarden = S.skyGarden();
     this.islands = S.floatingIslands();
+    this.nameBoard = S.nameBoard(window.BCOPZ_CONFIG?.batchName || "BCOPZ");
     this.lamps = [0, 1, 2, 3].map(() => S.streetLamp());
-    scene.add(this.citadel.group, this.pavilion.group, this.skyGarden.group, this.islands.group, ...this.lamps);
+    scene.add(this.citadel.group, this.pavilion.group, this.skyGarden.group, this.islands.group, this.nameBoard.group, ...this.lamps);
     S.mergeStatic(this.pavilion.group);
     this.lamps.forEach((l) => S.mergeStatic(l));
     this.lampLights = [0, 1].map(() => { const l = new THREE.PointLight("#ffc468", 22, 16, 1.6); scene.add(l); return l; });
@@ -255,7 +256,8 @@ class WorldEngine {
       citadel: proxy("citadel", "💎 Tap Crystal Citadel!", new THREE.CylinderGeometry(4.5, 5.5, 13, 12)),
       pavilion: proxy("pavilion", "🏛 Explore Santa Town Pavilion!", new THREE.BoxGeometry(9, 5, 9)),
       garden: proxy("garden", "🌸 Visit Sky Garden Island!", new THREE.SphereGeometry(6, 10, 8)),
-      islands: proxy("islands", "✨ Wish Upon Magic Islands!", new THREE.BoxGeometry(20, 8, 10))
+      islands: proxy("islands", "✨ Wish Upon Magic Islands!", new THREE.BoxGeometry(20, 8, 10)),
+      board: proxy("board", "🎄 BCOPZ Merry Christmas!", new THREE.BoxGeometry(6.5, 2.0, 1.1))
     };
     this.proxies.push(...this.land.proxies);
   }
@@ -263,7 +265,7 @@ class WorldEngine {
   _layout(aspect) {
     const tall = aspect < 0.95;
     const hw = tall ? 6.6 : Math.min(15.5, 8.2 + (aspect - 0.95) * 8);
-    const z1 = tall ? 13.5 : 10.6;
+    const z1 = tall ? 12.6 : 9.4;
     this.bounds = { hw, z0: -8.5, z1 };
 
     this.citadel.group.position.set(0, 0, -10.8);
@@ -273,6 +275,8 @@ class WorldEngine {
     this.pavilion.group.scale.setScalar(tall ? 0.72 : 1);
     this.skyGarden.group.position.set(tall ? 6.8 : hw + 3.4, tall ? 4.2 : 4.8, tall ? -7.5 : -4.2);
     this.skyGarden.group.scale.setScalar(tall ? 0.72 : 1);
+    this.nameBoard.group.position.set(0, 0, tall ? 14.0 : 10.7);
+    this.nameBoard.group.scale.setScalar(tall ? 0.72 : 1);
 
     const spots = [[-hw * 0.62, -3.5], [hw * 0.62, -3.5], [-hw - 0.5, 6.2], [hw + 0.5, 6.2]];
     this.lamps.forEach((l, i) => l.position.set(spots[i][0], 0, spots[i][1]));
@@ -282,6 +286,8 @@ class WorldEngine {
     this.hit.pavilion.position.copy(this.pavilion.group.position).add(V(2, 2.2, 2));
     this.hit.garden.position.copy(this.skyGarden.group.position).add(V(0, 2.5, 0));
     this.hit.islands.position.set(-14, 14, -40);
+    this.hit.board.position.set(0, 0.95, tall ? 14.0 : 10.7);
+    this.hit.board.scale.setScalar(tall ? 0.72 : 1);
 
     this.home = tall
       ? { pos: V(0, 14, 38), target: V(0, 5, 0), fov: 2 * THREE.MathUtils.radToDeg(Math.atan(8.6 / (39 * aspect))) }
@@ -548,6 +554,10 @@ class WorldEngine {
       this.spawnShootingStar();
       const colors = ["#ffd166", "#7fe0ff", "#ff9ce6", "#ffffff"];
       for (let i = 0; i < 6; i++) this.rockets.push({ delay: i * 0.2, at: V(rand(-10, 10), rand(7, 13), rand(-4, 6)), color: colors[i % 4] });
+    } else if (id === "board") {
+      const bp = this.nameBoard.group.position;
+      this.fx.burst(V(bp.x, 1.35, bp.z), "#ffd478", 75, 4.2, 0.32, 1.3);
+      this.fx.burst(V(bp.x, 1.1, bp.z), "#ff5c7c", 45, 3.6, 0.26, 1.1);
     } else if (prop.userData.land) {
       this.land.interact(id, this.fx);
     }
@@ -810,6 +820,7 @@ class WorldEngine {
     this.details.update(t);
     this.city.update(t);
     this.land.update(t, dt);
+    this.nameBoard?.update(t);
     this.citadel.crystalGroup.position.y = 11.4 + Math.sin(t * 1.4) * 0.3;
     this.citadel.ring1.rotation.y += dt * 0.75 * surge;
     this.citadel.ring1.rotation.x += dt * 0.3;

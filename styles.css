@@ -1512,21 +1512,6 @@ body[data-theme="crimson"] .panel-card {
   }
 }
 
-@media (max-width: 1120px) {
-  .board-fence {
-    width: 72px;
-    height: 44px;
-  }
-  .bottom-cta-wrap {
-    bottom: 84px;
-    left: 14px;
-  }
-  .cta-pill {
-    font-size: 0.8rem;
-    padding: 7px 14px;
-  }
-}
-
 @media (max-width: 780px) {
   .top-nav-bar {
     top: 10px;
@@ -1544,38 +1529,17 @@ body[data-theme="crimson"] .panel-card {
     max-width: calc(100vw - 28px);
   }
   .bottom-cta-wrap {
-    bottom: 76px;
-    left: 50%;
-    transform: translateX(-50%);
+    bottom: 12px;
+    left: 12px;
+    max-width: calc(100vw - 170px);
   }
   .cta-pill {
-    font-size: 0.72rem;
-    padding: 5px 12px;
-  }
-  .bcopz-center-board {
-    bottom: 6px;
-  }
-  .board-fence {
-    width: 48px;
-    height: 36px;
-  }
-  .board-holly {
-    width: 34px;
-    height: 28px;
-  }
-  .board-brand-text {
-    font-size: 1.48rem;
-  }
-  .board-ribbon {
-    min-width: 148px;
-    padding: 4px 13px;
-  }
-  .ribbon-text {
-    font-size: 0.6rem;
-    letter-spacing: 0.12em;
+    font-size: 0.74rem;
+    padding: 6px 12px;
+    white-space: normal;
   }
   .bottom-right-hud {
-    bottom: 112px;
+    bottom: 12px;
     right: 10px;
   }
   .landmark-stack {
