@@ -258,7 +258,7 @@
     document.getElementById("revealBatch").textContent =
       `${cfg.batchName || "BCOPZ"} • Christmas Friendship Plaza`;
     document.getElementById("revealSantaNo").textContent =
-      `🎁 Gift Box #${String(santa.santaIndex).padStart(2, "0")} of ${participants.length}`;
+      `🎅 Santa #${String(santa.santaIndex).padStart(2, "0")} of ${participants.length}`;
     document.getElementById("revealName").textContent = person.name;
     document.getElementById("revealSubtitle").textContent =
       person.subtitle || "B.Com Banking & Insurance • BCOPZ";

@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { createSantaMeshes, createGiftBoxMeshes, MAX } from "./santas.js";
+import { createSantaMeshes, MAX } from "./santas.js";
 import * as S from "./scenery.js";
 import { createDetails } from "./details.js";
 import { createChristmasCity } from "./city.js";
@@ -64,25 +64,6 @@ class WorldEngine {
     this.onPropInteract = options.onPropInteract || (() => {});
     this.onProximityChange = options.onProximityChange || (() => {});
     this.santas = [];
-    this.ambientSantas = Array.from({ length: 12 }, (_, i) => ({
-      santaIndex: i + 1,
-      x: Math.cos((i / 12) * Math.PI * 2) * (10 + (i % 3) * 4.5),
-      z: -2 + Math.sin((i / 12) * Math.PI * 2) * 10,
-      heading: (i / 12) * Math.PI * 2,
-      yaw: 0,
-      speed: rand(0.95, 1.45),
-      walkPhase: rand(0, 6.28),
-      pauseTimer: 0,
-      waveTimer: 0,
-      jumpTimer: 0,
-      vanishTimer: 0,
-      y: 0,
-      climbing: false,
-      vanishing: false,
-      visible: 1,
-      moving: true,
-      size: 0.96 + (i % 3) * 0.06
-    }));
     this.keys = {};
     this.touchMove = { x: 0, z: 0 };
     this.nearestTarget = null;
@@ -238,7 +219,6 @@ class WorldEngine {
       scene.add(cornerGlow);
     }
 
-    this.giftBoxes = createGiftBoxMeshes(scene);
     this.actors = createSantaMeshes(scene);
     const flatPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const decal = (color, opacity, max, map = S.glowTexture) => {
@@ -423,7 +403,8 @@ class WorldEngine {
   interactNearest() {
     const n = this.nearestTarget;
     if (!n) return false;
-    if (n.kind === "gift") {
+    if (n.kind === "santa") {
+      n.santa.waveTimer = 2;
       n.santa.jumpTimer = 0.65;
       this.onSelectSanta(n.santa);
       return true;
@@ -445,23 +426,18 @@ class WorldEngine {
     const total = Math.min(MAX, order.length);
     const { hw, z0, z1 } = this.bounds;
     const cols = Math.max(1, Math.ceil(Math.sqrt((total * hw * 2) / (z1 - z0)))), rows = Math.max(1, Math.ceil(total / cols));
-    const size = Math.max(0.76, Math.min(1.12, 1.12 - (total - 65) * 0.0026));
+    const size = Math.max(0.76, Math.min(1.16, 1.16 - (total - 65) * 0.0028));
     this.santas = order.slice(0, total).map((participantId, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const gx = -hw + ((col + 0.5) / cols) * hw * 2 + rand(-0.22, 0.22);
-      const gz = z0 + ((row + 0.5) / rows) * (z1 - z0) + rand(-0.18, 0.18);
       const s = this.santas[i] || {
         santaIndex: i + 1,
-        x: gx,
-        z: gz,
-        heading: rand(0, 6.283), yaw: rand(-0.45, 0.45), speed: 0, walkPhase: rand(0, 6.283),
-        pauseTimer: 0, waveTimer: 0, jumpTimer: 0, vanishTimer: 0,
+        x: -hw + (((i % cols) + rand(0.25, 0.75)) / cols) * hw * 2,
+        z: z0 + ((Math.floor(i / cols) + rand(0.25, 0.75)) / rows) * (z1 - z0),
+        heading: rand(0, 6.283), yaw: rand(-1, 1), speed: rand(0.85, 1.35), walkPhase: rand(0, 6.283),
+        pauseTimer: Math.random() < 0.16 ? rand(0.8, 2.2) : 0, waveTimer: 0, jumpTimer: 0, vanishTimer: 0,
         y: 0, climbing: false, vanishing: false, visible: 1, moving: false
       };
       s.participantId = participantId;
-      s.size = size * (0.94 + (i % 4) * 0.03);
-      s.y = this._surfaceAt(s.x, s.z);
+      s.size = size * (0.96 + (i % 5) * 0.022);
       return s;
     });
     if (this.hovered && !this.santas.includes(this.hovered)) this.hovered = null;
@@ -801,38 +777,32 @@ class WorldEngine {
       ...this.land.obstacles.map((o) => o.r)
     ];
 
-    // Animate Friend-Selection Gift Boxes (gentle bounce & opening timers inside Christmas Friendship Plaza)
+    // Animate all Santas walking, waving & climbing across Christmas Friendship Plaza
     for (const s of this.santas) {
       s.waveTimer = Math.max(0, s.waveTimer - dt);
       s.jumpTimer = Math.max(0, s.jumpTimer - dt);
       s.visible = this._isShown(s) ? 1 : 0;
-      if (s.vanishing) {
-        s.vanishTimer -= dt;
-        if (Math.random() < dt * 24) {
-          this.fx.emit(V(s.x + rand(-0.25, 0.25), (s.y || 0) + 0.9, s.z + rand(-0.25, 0.25)), V(rand(-0.5, 0.5), rand(1.4, 2.8), rand(-0.5, 0.5)), Math.random() < 0.5 ? "#ffd478" : "#8ae6ff", 0.22, 0.8);
-        }
-        if (s.vanishTimer <= 0) { s.vanishTimer = 0; s.vanishing = false; s.visible = this._isShown(s) ? 1 : 0; }
-      }
-    }
-
-    // Animate Cheerful Ambient Village Santas walking & climbing around Christmas Village
-    for (const s of this.ambientSantas) {
-      s.waveTimer = Math.max(0, s.waveTimer - dt);
-      s.jumpTimer = Math.max(0, s.jumpTimer - dt);
       s.moving = false;
       s.climbing = false;
-      const toExplorer = Math.atan2(this.controls.target.x - s.x, this.controls.target.z - s.z);
+      if (s.vanishing) {
+        s.vanishTimer -= dt;
+        if (s.vanishTimer <= 0) { s.vanishTimer = 0; s.vanishing = false; s.visible = this._isShown(s) ? 1 : 0; }
+        continue;
+      }
+      if (!s.visible) continue;
+      const toCamera = Math.atan2(this.camera.position.x - s.x, this.camera.position.z - s.z);
       const distToExplorer = Math.hypot(this.controls.target.x - s.x, this.controls.target.z - s.z);
       let want = s.yaw;
-      if (distToExplorer < 5.5) {
-        s.waveTimer = Math.max(s.waveTimer, 0.5);
-        want = toExplorer;
+      if (s === this.hovered || distToExplorer < 3.6) {
+        s.waveTimer = Math.max(s.waveTimer, 0.38);
+        if (s === this.hovered && s.jumpTimer <= 0) s.jumpTimer = 0.55;
+        want = distToExplorer < 3.6 ? Math.atan2(this.controls.target.x - s.x, this.controls.target.z - s.z) : toCamera;
       } else if (s.pauseTimer > 0) {
         s.pauseTimer -= dt;
-        want = Math.atan2(this.camera.position.x - s.x, this.camera.position.z - s.z);
-      } else if (Math.random() < dt * 0.16) {
-        s.pauseTimer = rand(0.9, 2.2);
-        s.waveTimer = s.pauseTimer;
+        want = toCamera;
+      } else if (Math.random() < dt * 0.14) {
+        s.pauseTimer = rand(0.9, 2.4);
+        if (Math.random() < 0.6) s.waveTimer = s.pauseTimer;
       } else {
         if (Math.random() < dt * 0.85) s.heading += rand(-0.85, 0.85);
         let vx = Math.sin(s.heading), vz = Math.cos(s.heading);
@@ -840,15 +810,14 @@ class WorldEngine {
           const dx = s.x - ox, dz = s.z - oz, d = Math.hypot(dx, dz);
           if (d < r && d > 0.01) { const f = ((r - d) / r) * k; vx += (dx / d) * f; vz += (dz / d) * f; }
         };
-        for (const o of this.ambientSantas) if (o !== s) push(o.x, o.z, 1.5, 2.6);
-        for (const g of this.santas) if (g.visible) push(g.x, g.z, 1.25, 2.2);
-        obstacles.forEach((o, i) => push(o.x, o.z, radius[i] + 0.45, 4));
-        if (s.x < -hw - 4) vx += 1.5; if (s.x > hw + 4) vx -= 1.5;
-        if (s.z < -16) vz += 1.5; if (s.z > z1) vz -= 1.5;
+        for (const o of this.santas) if (o !== s && o.visible) push(o.x, o.z, 1.3 * s.size, 2.6);
+        obstacles.forEach((o, i) => push(o.x, o.z, radius[i] + 0.4, 4));
+        if (s.x < -hw + 1) vx += 1.5; if (s.x > hw - 1) vx -= 1.5;
+        if (s.z < z0 + 1) vz += 1.5; if (s.z > z1 - 1) vz -= 1.5;
         const len = Math.hypot(vx, vz) || 1;
         s.heading = Math.atan2(vx, vz);
-        s.x = THREE.MathUtils.clamp(s.x + (vx / len) * s.speed * dt, -hw - 5, hw + 5);
-        s.z = THREE.MathUtils.clamp(s.z + (vz / len) * s.speed * dt, -17, z1 + 0.3);
+        s.x = THREE.MathUtils.clamp(s.x + (vx / len) * s.speed * dt, -hw, hw);
+        s.z = THREE.MathUtils.clamp(s.z + (vz / len) * s.speed * dt, z0, z1);
         s.moving = true;
         want = s.heading;
         const before = s.walkPhase;
@@ -917,7 +886,7 @@ class WorldEngine {
       const d = Math.hypot(s.x - ex, s.z - ez);
       if (d < 4.6 && d < bestDist) {
         bestDist = d;
-        best = { kind: "gift", santa: s, x: s.x, y: (s.y || 0) + 0.12, z: s.z, r: s.size * 1.15, label: `🎁 Gift Box #${String(s.santaIndex).padStart(2, "0")}`, hint: "Press [E] or Tap to Open" };
+        best = { kind: "santa", santa: s, x: s.x, y: (s.y || 0) + 0.12, z: s.z, r: s.size * 1.15, label: `🎅 Santa #${String(s.santaIndex).padStart(2, "0")}`, hint: "Press [E] or Tap to Reveal" };
       }
     }
     if (!best) {
@@ -937,7 +906,7 @@ class WorldEngine {
       this.proxRing.position.set(best.x, best.y, best.z);
       const pulse = best.r * (1 + Math.sin(t * 5) * 0.08);
       this.proxRing.scale.setScalar(pulse);
-      this.proxRing.material.color.set(best.kind === "gift" ? "#ffd875" : "#7ef0ff");
+      this.proxRing.material.color.set(best.kind === "santa" ? "#ffd875" : "#7ef0ff");
     } else {
       this.proxRing.visible = false;
     }
@@ -983,7 +952,7 @@ class WorldEngine {
       const sy = s.y || 0;
       const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex;
       const near = this.nearestTarget?.santa === s;
-      this.giftBoxes.pose(i, s, t, hot || found, near);
+      this.actors.pose(i, s, t);
       const size = s.visible * s.size * (s.vanishing ? s.vanishTimer / 1.1 : 1);
       set(this.contact, i, s.x, sy + 0.045, s.z, size * 1.25, size * 1.05);
       if (s.visible && !s.vanishing && (hot || found || near || this.revealedIds.has(s.participantId))) {
@@ -993,9 +962,7 @@ class WorldEngine {
         if ((hot || found || near) && Math.random() < dt * 16) this.fx.emit(V(s.x + rand(-0.7, 0.7), sy + 0.15, s.z + rand(-0.7, 0.7)), V(0, rand(0.7, 1.6), 0), "#ffd875", 0.14, 0.85);
       }
     });
-    this.giftBoxes.commit(this.santas.length);
-    this.ambientSantas.forEach((s, i) => this.actors.pose(i, s, t));
-    this.actors.commit(this.ambientSantas.length);
+    this.actors.commit(this.santas.length);
     this.contact.count = this.santas.length;
     this.rings.count = rings;
     this.printList = this.printList.filter((p) => (p.life -= dt) > 0);
@@ -1092,8 +1059,8 @@ class WorldEngine {
       const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex, done = this.revealedIds.has(s.participantId);
       if (!hot && !found && !(done && this.showNameTags)) continue;
       const person = this.participantMap.get(s.participantId);
-      const text = done && person && (this.showNameTags || hot) ? `✓ ${person.name}` : `🎁 Gift #${String(s.santaIndex).padStart(2, "0")}`;
-      show(text, V(s.x, (s.y || 0) + 1.55 * s.size, s.z), done ? "done" : hot || found ? "hot" : "");
+      const text = done && person && (this.showNameTags || hot) ? `✓ ${person.name}` : `Santa #${String(s.santaIndex).padStart(2, "0")}`;
+      show(text, V(s.x, (s.y || 0) + 1.95 * s.size, s.z), done ? "done" : hot || found ? "hot" : "");
     }
     if (prop) show(prop.userData.label, V(prop.position.x, prop.position.y + 2, prop.position.z), "prop");
     for (let i = n; i < this.tags.length; i++) this.tags[i].style.display = "none";
