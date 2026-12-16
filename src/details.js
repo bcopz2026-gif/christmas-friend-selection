@@ -146,28 +146,31 @@ export function createDetails(scene) {
 
   const lineMat = new THREE.LineBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.55 });
   const bulbPos = [];
+  const segPts = [];
   for (let i = 0; i < N; i++) {
-    const A = spots[i], B = spots[(i + 1) % N], wire = [];
-    for (let j = 0; j <= 16; j++) {
-      const t = j / 16, p = A.clone().lerp(B, t);
+    const A = spots[i], B = spots[(i + 1) % N];
+    let prev = null;
+    for (let j = 0; j <= 14; j++) {
+      const t = j / 14, p = A.clone().lerp(B, t);
       p.y = 1.6 - Math.sin(t * Math.PI) * 0.55;
-      wire.push(p);
+      if (prev) { segPts.push(prev, p); }
+      prev = p;
       if (j % 2 === 1) bulbPos.push(p);
     }
-    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wire), lineMat));
   }
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segPts), lineMat));
   const palette = ["#ffd88a", "#fff4d8", "#ffa8c4", "#9fe8ff"];
   group.add(twinkle(bulbPos.length, (i) => bulbPos[i], (i) => palette[i % 4], 0.5, uni));
   for (let i = 0; i < N; i += 3) halo(group, "#ffcf7a", 2.4, spots[i].x, 1.68, spots[i].z, 0.35);
 
   // 4) Micro glints scattered across the polished floor
-  group.add(twinkle(650, () => {
+  group.add(twinkle(isMobileDevice ? 220 : 650, () => {
     const a = r(0, 6.283), d = Math.sqrt(r()) * 28;
     return new THREE.Vector3(Math.cos(a) * d, 0.07, CZ + Math.sin(a) * d);
   }, (i) => (i % 3 ? "#ffe9b0" : "#bfe6ff"), 0.22, uni));
 
   // 5) Drifting golden fireflies rising around the crystal citadel
-  const fly = twinkle(120, () => new THREE.Vector3(r(-9, 9), r(1, 15), -10.8 + r(-5, 5)), "#ffe08a", 0.34, uni);
+  const fly = twinkle(isMobileDevice ? 48 : 120, () => new THREE.Vector3(r(-9, 9), r(1, 15), -10.8 + r(-5, 5)), "#ffe08a", 0.34, uni);
   group.add(fly);
 
   return {

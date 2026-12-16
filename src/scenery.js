@@ -104,7 +104,10 @@ export function mergeStatic(group, keep = []) {
     used.push(o);
   });
   used.forEach((o) => o.removeFromParent());
-  for (const b of buckets.values()) add(group, mergeGeometries(b.list), b.material, 0, 0, 0, b.shadow);
+  for (const b of buckets.values()) {
+    const merged = mergeGeometries(b.list, false);
+    if (merged) add(group, merged, b.material, 0, 0, 0, b.shadow);
+  }
   return group;
 }
 
@@ -889,10 +892,12 @@ export function nameBoard(brand = "BCOPZ") {
   pool(g, "#080c1c", 14.5, 2.2, 0, 0, 0.44);
   pool(g, "#ffd484", 7.8, 2.8, 0, 0.25, 0.28);
 
-  // Subtle warm local fill light casting golden glow onto adjacent plaza tiles & ribbon
-  const boardLight = new THREE.PointLight("#ffd688", 5.2, 9.0, 1.75);
-  boardLight.position.set(0, 1.35, 0.95);
-  g.add(boardLight);
+  // Subtle warm local fill light on desktop (skipped on mobile to cut fragment shader light count)
+  if (!isMobileDevice) {
+    const boardLight = new THREE.PointLight("#ffd688", 5.2, 9.0, 1.75);
+    boardLight.position.set(0, 1.35, 0.95);
+    g.add(boardLight);
+  }
 
   // Sculpted marble & gold base plinth embedded into snowy floor tufts
   add(g, box(4.96, 0.16, 0.68), trimMarble, 0, 0.08, 0);
@@ -1089,6 +1094,7 @@ export function nameBoard(brand = "BCOPZ") {
 
   return {
     group: g,
+    bulbs: bulbs.map((b) => b.mesh),
     update(t) {
       for (const b of bulbs) {
         const k = 0.74 + 0.26 * Math.sin(t * 3.1 + b.phase);

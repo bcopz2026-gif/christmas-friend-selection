@@ -1,6 +1,7 @@
 // High-detail soft-3D collector Santas: each body part is one InstancedMesh, so 200 Santas cost the same draw calls as one.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { isMobileDevice } from "./scenery.js";
 
 export const MAX = 200;
 
@@ -138,14 +139,18 @@ function parts() {
 }
 
 export function createSantaMeshes(scene) {
-  const cloth = new THREE.MeshPhysicalMaterial({
-    vertexColors: true,
-    roughness: 0.56,
-    sheen: 0.85,
-    sheenRoughness: 0.42,
-    sheenColor: new THREE.Color("#ffe0d6")
-  });
-  const metal = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.94, clearcoat: 1.0, clearcoatRoughness: 0.06 });
+  const cloth = isMobileDevice
+    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.56, metalness: 0.04 })
+    : new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        roughness: 0.56,
+        sheen: 0.85,
+        sheenRoughness: 0.42,
+        sheenColor: new THREE.Color("#ffe0d6")
+      });
+  const metal = isMobileDevice
+    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.9, envMapIntensity: 1.7 })
+    : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.94, clearcoat: 1.0, clearcoatRoughness: 0.06 });
   const p = parts(), meshes = {};
   for (const [name, list] of Object.entries(p)) {
     const pair = name === "arm" || name === "leg" ? 2 : 1;

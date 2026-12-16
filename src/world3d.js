@@ -96,6 +96,10 @@ class WorldEngine {
     this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = this.mobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = !this.mobile;
+    this._shadowFrame = 2;
+    this._tmpA = new THREE.Vector3();
+    this._tmpB = new THREE.Vector3();
 
     this._buildScene();
     this._buildCamera();
@@ -211,12 +215,17 @@ class WorldEngine {
     this.lamps = [0, 1, 2, 3].map(() => S.streetLamp());
     scene.add(this.citadel.group, this.pavilion.group, this.skyGarden.group, this.islands.group, this.nameBoard.group, ...this.lamps);
     S.mergeStatic(this.pavilion.group);
+    S.mergeStatic(this.citadel.group, [this.citadel.crystalGroup, this.citadel.fountainJet, this.citadel.ripple1, this.citadel.ripple2]);
+    S.mergeStatic(this.lakes);
+    S.mergeStatic(this.nameBoard.group, this.nameBoard.bulbs || []);
     this.lamps.forEach((l) => S.mergeStatic(l));
-    this.lampLights = [0, 1].map(() => { const l = new THREE.PointLight("#ffc468", 22, 16, 1.6); scene.add(l); return l; });
-    for (const cx of [-13.5, 13.5]) {
-      const cornerGlow = new THREE.PointLight("#ffca76", 20, 18, 1.5);
-      cornerGlow.position.set(cx, 3.8, 12.5);
-      scene.add(cornerGlow);
+    this.lampLights = this.mobile ? [] : [0, 1].map(() => { const l = new THREE.PointLight("#ffc468", 22, 16, 1.6); scene.add(l); return l; });
+    if (!this.mobile) {
+      for (const cx of [-13.5, 13.5]) {
+        const cornerGlow = new THREE.PointLight("#ffca76", 20, 18, 1.5);
+        cornerGlow.position.set(cx, 3.8, 12.5);
+        scene.add(cornerGlow);
+      }
     }
 
     this.actors = createSantaMeshes(scene);
@@ -343,7 +352,9 @@ class WorldEngine {
 
   _syncPixelRatio() {
     const dpr = window.devicePixelRatio || 1;
-    const cap = this.quality === 2 ? 2 : (dpr >= 1.5 ? 1.5 : dpr);
+    const cap = this.mobile
+      ? (this.quality === 1 ? 1.35 : 1.05)
+      : (this.quality === 2 ? 2 : (dpr >= 1.5 ? 1.5 : dpr));
     this.pixelRatio = Math.min(dpr, cap);
     this.renderer.setPixelRatio(this.pixelRatio);
   }
@@ -352,7 +363,7 @@ class WorldEngine {
     const q = this.quality;
     this._syncPixelRatio();
     this.sun.castShadow = q > 0;
-    const size = q === 2 ? 2048 : 1024;
+    const size = this.mobile ? 768 : (q === 2 ? 2048 : 1024);
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
@@ -565,7 +576,7 @@ class WorldEngine {
   }
 
   _screen(v) {
-    const p = v.clone().project(this.camera);
+    const p = this._tmpA.copy(v).project(this.camera);
     return { x: ((p.x + 1) / 2) * this.width, y: ((1 - p.y) / 2) * this.height, visible: p.z < 1 };
   }
 
@@ -573,10 +584,13 @@ class WorldEngine {
     let best = null, bestDepth = Infinity;
     for (const s of this.santas) {
       if (s.vanishing || !this._isShown(s)) continue;
-      const foot = this._screen(V(s.x, s.y || 0, s.z)), top = this._screen(V(s.x, (s.y || 0) + 1.7 * s.size, s.z));
+      this._tmpB.set(s.x, s.y || 0, s.z);
+      const foot = this._screen(this._tmpB);
+      this._tmpB.set(s.x, (s.y || 0) + 1.7 * s.size, s.z);
+      const top = this._screen(this._tmpB);
       const h = Math.max(16, foot.y - top.y), w = Math.max(20, h * 0.65);
       if (Math.abs(x - foot.x) > w || y < top.y - 4 || y > foot.y + 6) continue;
-      const depth = this.camera.position.distanceToSquared(V(s.x, (s.y || 0) + 1, s.z));
+      const depth = this.camera.position.distanceToSquared(this._tmpB);
       if (depth < bestDepth) { best = s; bestDepth = depth; }
     }
     return best;
@@ -725,6 +739,9 @@ class WorldEngine {
       if (now - last > 300 || document.hidden) { frames = 0; since = now; last = now; }
       else last = now;
       this.update(dt);
+      if (this.mobile && this.sun.castShadow && (this._shadowFrame = (this._shadowFrame + 1) % 3) === 0) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
       this.renderer.render(this.scene, this.camera);
       if (document.hidden || (document.hasFocus && !document.hasFocus())) {
         frames = 0; since = now;
@@ -826,7 +843,7 @@ class WorldEngine {
         if (step !== Math.floor(before / Math.PI)) {
           const side = step % 2 ? 0.14 : -0.14;
           this.printList.push({ x: s.x + Math.cos(s.yaw) * side, y: (s.y || 0) + 0.04, z: s.z - Math.sin(s.yaw) * side, yaw: s.yaw, life: 1.8 });
-          if (this.printList.length > 260) this.printList.shift();
+          if (this.printList.length > (this.mobile ? 90 : 260)) this.printList.shift();
         }
       }
       const targetY = this._surfaceAt(s.x, s.z);
@@ -1033,11 +1050,11 @@ class WorldEngine {
     }
     this.rockets = this.rockets.filter((r) => {
       if ((r.delay -= dt) > 0) return true;
-      this.fx.burst(r.at, r.color, 110, 6.5, 0.38, 1.7, 2.4);
+      this.fx.burst(r.at, r.color, this.mobile ? 48 : 110, 6.5, 0.38, 1.7, 2.4);
       this.fx.emit(r.at, V(0, 0, 0), r.color, 6, 0.35);
       return false;
     });
-    if (Math.random() < dt * 7) this.fx.emit(V(rand(-this.bounds.hw, this.bounds.hw), rand(0.4, 3.5), rand(-3, 10)), V(rand(-0.2, 0.2), rand(-0.05, 0.25), rand(-0.2, 0.2)), Math.random() < 0.5 ? "#ffe39a" : "#9ceaff", 0.11, rand(1.5, 3.5));
+    if (Math.random() < dt * (this.mobile ? 3.5 : 7)) this.fx.emit(V(rand(-this.bounds.hw, this.bounds.hw), rand(0.4, 3.5), rand(-3, 10)), V(rand(-0.2, 0.2), rand(-0.05, 0.25), rand(-0.2, 0.2)), Math.random() < 0.5 ? "#ffe39a" : "#9ceaff", 0.11, rand(1.5, 3.5));
     this.fx.update(dt);
     this._updateTags(prop);
   }
