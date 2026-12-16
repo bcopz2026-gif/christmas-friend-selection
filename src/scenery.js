@@ -817,18 +817,33 @@ export function sleigh() {
 
 export function nameBoard(brand = "BCOPZ") {
   const g = new THREE.Group();
-  const wood = shared("boardWood", () => std("#7a4624", { roughness: 0.72, metalness: 0.04 }));
-  const snow = shared("boardSnow", () => std("#f2f7ff", { roughness: 0.45 }));
-  const crimson = shared("boardCrimson", () => std("#9c1624", { roughness: 0.42, metalness: 0.1 }));
-  const crimsonBack = shared("boardCrimsonBack", () => std("#6e0d17", { roughness: 0.48 }));
-  const hollyLeaf = shared("boardHollyLeaf", () => std("#1e7644", { roughness: 0.45, metalness: 0.06 }));
-  const hollyDark = shared("boardHollyDark", () => std("#13522e", { roughness: 0.5 }));
-  const berry = shared("boardBerry", () => std("#e63946", { roughness: 0.25, metalness: 0.1 }));
-  const wireMat = shared("boardWire", () => std("#d9b468", { roughness: 0.4, metalness: 0.6 }));
+  const wood = shared("boardWood", () => std("#784828", { roughness: 0.68, metalness: 0.05, envMapIntensity: 0.9 }));
+  const snow = shared("boardSnow", () => std("#eef5ff", { roughness: 0.42, metalness: 0.02, envMapIntensity: 1.0 }));
+  const crimson = shared("boardCrimson", () => std("#941624", { roughness: 0.46, metalness: 0.14, envMapIntensity: 1.15 }));
+  const crimsonBack = shared("boardCrimsonBack", () => std("#640c16", { roughness: 0.52, metalness: 0.1 }));
+  const hollyLeaf = shared("boardHollyLeaf", () => std("#1d7042", { roughness: 0.4, metalness: 0.08, envMapIntensity: 1.1 }));
+  const hollyDark = shared("boardHollyDark", () => std("#124d2c", { roughness: 0.48, metalness: 0.05 }));
+  const berry = shared("boardBerry", () => std("#e03140", { roughness: 0.2, metalness: 0.15, envMapIntensity: 1.5 }));
+  const wireMat = shared("boardWire", () => std("#c9a258", { roughness: 0.35, metalness: 0.7 }));
 
-  // Marble & gold base plinth anchored on platform
-  add(g, box(4.9, 0.16, 0.64), trimMarble, 0, 0.08, 0);
-  add(g, box(4.5, 0.12, 0.46), goldMat, 0, 0.19, 0);
+  // Soft warm light & ambient ground shadow pools to anchor board into the marble plaza
+  pool(g, "#080c1c", 14.5, 2.2, 0, 0, 0.58);
+  pool(g, "#ffcf76", 7.8, 2.8, 0, 0.25, 0.42);
+
+  // Subtle warm local fill light casting golden glow onto adjacent plaza tiles & ribbon
+  const boardLight = new THREE.PointLight("#ffd27d", 7.5, 9.5, 1.7);
+  boardLight.position.set(0, 1.35, 0.95);
+  g.add(boardLight);
+
+  // Sculpted marble & gold base plinth embedded into snowy floor tufts
+  add(g, box(4.96, 0.16, 0.68), trimMarble, 0, 0.08, 0);
+  add(g, box(4.56, 0.12, 0.48), goldMat, 0, 0.19, 0);
+  for (const [sx, sz, w, h, d] of [
+    [-2.05, 0.33, 1.1, 0.14, 0.32], [0.1, 0.35, 1.35, 0.12, 0.28], [2.05, 0.33, 1.05, 0.14, 0.32],
+    [-1.4, -0.32, 1.2, 0.13, 0.28], [1.4, -0.32, 1.2, 0.13, 0.28]
+  ]) {
+    add(g, ball(0.5, 10), snow, sx, h * 0.35, sz, false).scale.set(w, h * 1.4, d);
+  }
 
   // Sculpted Crimson MERRY CHRISTMAS Ribbon Banner + Folded Tail Flaps
   add(g, box(3.96, 0.42, 0.16), crimson, 0, 0.44, 0);
@@ -841,62 +856,92 @@ export function nameBoard(brand = "BCOPZ") {
   }
 
   const ribbonTex = canvasTexture(768, 128, (c, W, H) => {
-    c.fillStyle = "#9c1624";
+    const rg = c.createLinearGradient(0, 0, 0, H);
+    rg.addColorStop(0, "#b01b2b");
+    rg.addColorStop(0.5, "#921422");
+    rg.addColorStop(1, "#690c16");
+    c.fillStyle = rg;
     c.fillRect(0, 0, W, H);
-    c.strokeStyle = "#ffd678";
-    c.lineWidth = 6;
-    c.strokeRect(4, 4, W - 8, H - 8);
-    c.fillStyle = "#fff4d2";
+    c.strokeStyle = "rgba(255, 218, 134, 0.88)";
+    c.lineWidth = 4;
+    c.strokeRect(5, 5, W - 10, H - 10);
+    c.fillStyle = "#fff5dc";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.shadowColor = "rgba(0,0,0,0.6)";
-    c.shadowBlur = isMobileDevice ? 0 : 8;
-    c.font = '700 48px "Outfit", system-ui, sans-serif';
+    c.shadowColor = "rgba(0,0,0,0.45)";
+    c.shadowBlur = isMobileDevice ? 0 : 6;
+    c.font = '700 46px "Outfit", system-ui, sans-serif';
     c.fillText("❄  MERRY CHRISTMAS  ❄", W / 2, H / 2 + 2);
   });
-  const ribFace = new THREE.MeshBasicMaterial({ map: ribbonTex });
-  add(g, new THREE.PlaneGeometry(3.86, 0.35), ribFace, 0, 0.44, 0.085, false);
-  const ribBackMesh = add(g, new THREE.PlaneGeometry(3.86, 0.35), ribFace, 0, 0.44, -0.085, false);
+  const ribFace = new THREE.MeshStandardMaterial({
+    map: ribbonTex,
+    roughness: 0.44,
+    metalness: 0.16,
+    emissive: new THREE.Color("#2e060b"),
+    emissiveIntensity: 0.35,
+    envMapIntensity: 1.15
+  });
+  add(g, new THREE.PlaneGeometry(3.86, 0.35), ribFace, 0, 0.44, 0.084, false);
+  const ribBackMesh = add(g, new THREE.PlaneGeometry(3.86, 0.35), ribFace, 0, 0.44, -0.084, false);
   ribBackMesh.rotation.y = Math.PI;
 
-  // True 3D Extruded-Look Gold BCOPZ Letters above the Ribbon (open spacing lets Santas show behind)
+  // PBR Lit Extruded Architectural Gold BCOPZ Letters (reflects sky, sun, rim & aurora lights)
   const makeWordTex = (front) => canvasTexture(1024, 300, (c, W, H) => {
     c.clearRect(0, 0, W, H);
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.font = '800 220px "Playfair Display", Georgia, serif';
     if (front) {
-      const grad = c.createLinearGradient(0, 35, 0, H - 35);
-      grad.addColorStop(0, "#fffdf4");
-      grad.addColorStop(0.36, "#ffe699");
-      grad.addColorStop(0.74, "#e6ad49");
-      grad.addColorStop(1, "#a86c1c");
+      const grad = c.createLinearGradient(0, 42, 0, H - 42);
+      grad.addColorStop(0, "#fffdf6");
+      grad.addColorStop(0.32, "#ffebb0");
+      grad.addColorStop(0.7, "#e2ae52");
+      grad.addColorStop(1, "#a66d20");
       c.lineJoin = "round";
-      c.lineWidth = 14;
-      c.strokeStyle = "#5c3408";
+      c.lineWidth = 6;
+      c.strokeStyle = "#8a5718";
       c.strokeText(brand, W / 2, H / 2 + 8);
       c.fillStyle = grad;
       c.fillText(brand, W / 2, H / 2 + 8);
-      c.lineWidth = 3;
-      c.strokeStyle = "#fff8dc";
+      c.lineWidth = 2;
+      c.strokeStyle = "rgba(255, 250, 224, 0.85)";
       c.strokeText(brand, W / 2, H / 2 + 8);
     } else {
       c.lineJoin = "round";
-      c.lineWidth = 16;
-      c.strokeStyle = "#4d2a06";
+      c.lineWidth = 8;
+      c.strokeStyle = "#5c360c";
       c.strokeText(brand, W / 2, H / 2 + 8);
-      c.fillStyle = "#7d4912";
+      c.fillStyle = "#8c571c";
       c.fillText(brand, W / 2, H / 2 + 8);
     }
   });
-  const wordFrontMat = new THREE.MeshBasicMaterial({ map: makeWordTex(true), alphaTest: 0.35, side: THREE.DoubleSide });
-  const wordBackMat = new THREE.MeshBasicMaterial({ map: makeWordTex(false), alphaTest: 0.35, side: THREE.DoubleSide });
+  const wordFrontMat = new THREE.MeshStandardMaterial({
+    map: makeWordTex(true),
+    alphaTest: 0.35,
+    side: THREE.DoubleSide,
+    roughness: 0.24,
+    metalness: 0.78,
+    emissive: new THREE.Color("#6e4710"),
+    emissiveIntensity: 0.38,
+    envMapIntensity: 2.0
+  });
+  const wordBackMat = new THREE.MeshStandardMaterial({
+    map: makeWordTex(false),
+    alphaTest: 0.35,
+    side: THREE.DoubleSide,
+    roughness: 0.36,
+    metalness: 0.65,
+    emissive: new THREE.Color("#3a2206"),
+    emissiveIntensity: 0.25,
+    envMapIntensity: 1.4
+  });
   const wordGeo = new THREE.PlaneGeometry(4.4, 1.3);
-  for (let i = 0; i < 6; i++) {
-    const isFront = i === 5;
-    add(g, wordGeo, isFront ? wordFrontMat : wordBackMat, 0, 1.24, -0.09 + i * 0.036, false);
+  const layers = 10;
+  for (let i = 0; i < layers; i++) {
+    const isFace = i === layers - 1 || i === 0;
+    add(g, wordGeo, isFace ? wordFrontMat : wordBackMat, 0, 1.24, -0.11 + i * 0.024, false);
   }
-  halo(g, "#ffd472", 3.6, 0, 1.22, 0.14, 0.45);
+  halo(g, "#ffd472", 3.4, 0, 1.22, 0.14, 0.22);
 
   // Left & Right 3D Holly Leaf & Glossy Red Berry Clusters
   for (const s of [-1, 1]) {
@@ -916,41 +961,62 @@ export function nameBoard(brand = "BCOPZ") {
     }
   }
 
-  // Left & Right Fairy-Lit Wooden Fence Wings on the Platform
+  // Gently Arched Fairy-Lit Wooden Fence Wings following the Circular Plaza Edge
   const bulbs = [];
   for (const s of [-1, 1]) {
     const startX = s * 2.65;
     const endX = s * 6.95;
-    const midX = (startX + endX) / 2;
-    const span = Math.abs(endX - startX);
-    add(g, box(span, 0.1, 0.08), wood, midX, 0.74, -0.04);
-    add(g, box(span, 0.1, 0.08), wood, midX, 0.38, -0.04);
-
     const posts = 4;
-    for (let i = 0; i < posts; i++) {
-      const t = i / (posts - 1);
-      const px = THREE.MathUtils.lerp(startX, endX, t);
-      add(g, box(0.18, 0.96, 0.16), wood, px, 0.48, -0.04);
-      const cap = add(g, cone(0.14, 0.16, 4), wood, px, 1.04, -0.04);
+    const arcZ = (x) => -Math.pow(Math.abs(x) - 2.4, 2) * 0.042;
+    const postPts = Array.from({ length: posts }, (_, i) => {
+      const px = THREE.MathUtils.lerp(startX, endX, i / (posts - 1));
+      return [px, arcZ(px)];
+    });
+
+    for (let i = 0; i < postPts.length; i++) {
+      const [px, pz] = postPts[i];
+      add(g, box(0.18, 0.96, 0.16), wood, px, 0.48, pz);
+      const cap = add(g, cone(0.14, 0.16, 4), wood, px, 1.04, pz);
       cap.rotation.y = Math.PI / 4;
-      add(g, ball(0.11, 8), snow, px, 1.07, -0.04, false).scale.set(1.25, 0.45, 1.2);
+      add(g, ball(0.11, 8), snow, px, 1.07, pz, false).scale.set(1.25, 0.45, 1.2);
+      // Soft snow mound anchoring post base into marble floor
+      add(g, ball(0.16, 8), snow, px, 0.03, pz + 0.05, false).scale.set(1.3, 0.32, 1.15);
+
+      if (i < postPts.length - 1) {
+        const [nx, nz] = postPts[i + 1];
+        const mx = (px + nx) / 2, mz = (pz + nz) / 2;
+        const segLen = Math.hypot(nx - px, nz - pz);
+        const yaw = -Math.atan2(nz - pz, nx - px);
+        const rTop = add(g, box(segLen, 0.1, 0.08), wood, mx, 0.74, mz);
+        rTop.rotation.y = yaw;
+        const rBot = add(g, box(segLen, 0.1, 0.08), wood, mx, 0.38, mz);
+        rBot.rotation.y = yaw;
+        // Delicate snow ridge atop fence rail
+        const rSnow = add(g, box(segLen * 0.94, 0.035, 0.085), snow, mx, 0.8, mz, false);
+        rSnow.rotation.y = yaw;
+      }
     }
 
-    // Fairy light garlands & glowing bulbs draped between fence posts
+    // Fairy light garlands & glowing bulbs draped along curved fence
     const lightsCount = 7;
     for (let i = 0; i < lightsCount; i++) {
       const f = i / (lightsCount - 1);
       const lx = THREE.MathUtils.lerp(startX, endX, f);
+      const lz = arcZ(lx) + 0.09;
       const sag = Math.sin(f * Math.PI * 3) * 0.08;
       const ly = 0.88 - Math.abs(sag);
       const mat = new THREE.MeshBasicMaterial({ color: "#ffe596" });
-      const b = add(g, ball(0.058, 8), mat, lx, ly, 0.05, false);
+      const b = add(g, ball(0.055, 8), mat, lx, ly, lz, false);
       bulbs.push({ mesh: b, phase: i * 0.9 + (s > 0 ? 1.5 : 0) });
-      halo(g, "#ffd470", 0.55, lx, ly, 0.06, 0.45);
+      halo(g, "#ffd470", 0.48, lx, ly, lz + 0.01, 0.38);
       if (i < lightsCount - 1) {
-        const nx = THREE.MathUtils.lerp(startX, endX, (i + 1) / (lightsCount - 1));
-        const wire = add(g, box(Math.abs(nx - lx), 0.018, 0.018), wireMat, (lx + nx) / 2, ly, 0.04, false);
-        wire.rotation.z = Math.cos(f * Math.PI * 3) * 0.12 * s;
+        const nf = (i + 1) / (lightsCount - 1);
+        const nx = THREE.MathUtils.lerp(startX, endX, nf);
+        const nz = arcZ(nx) + 0.08;
+        const segW = Math.hypot(nx - lx, nz - lz);
+        const wire = add(g, box(segW, 0.016, 0.016), wireMat, (lx + nx) / 2, ly, (lz + nz) / 2, false);
+        wire.rotation.y = -Math.atan2(nz - lz, nx - lx);
+        wire.rotation.z = Math.cos(f * Math.PI * 3) * 0.1 * s;
       }
     }
   }
@@ -959,8 +1025,8 @@ export function nameBoard(brand = "BCOPZ") {
     group: g,
     update(t) {
       for (const b of bulbs) {
-        const k = 0.72 + 0.28 * Math.sin(t * 3.1 + b.phase);
-        b.mesh.material.color.setRGB(1.0 * k, 0.88 * k, 0.55 * k);
+        const k = 0.74 + 0.26 * Math.sin(t * 3.1 + b.phase);
+        b.mesh.material.color.setRGB(1.0 * k, 0.88 * k, 0.56 * k);
       }
     }
   };
