@@ -88,7 +88,7 @@ class WorldEngine {
     this.mobile = S.isMobileDevice;
     this.quality = this.mobile ? 1 : 2;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = this.mobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
@@ -115,6 +115,7 @@ class WorldEngine {
           vec3 c = mix(horizon, low, smoothstep(-0.02, 0.12, h));
           c = mix(c, mid, smoothstep(0.10, 0.30, h));
           c = mix(c, top, smoothstep(0.26, 0.62, h));
+          c = mix(c, mix(horizon * 0.48, top * 0.9, smoothstep(0.02, -0.32, h)), smoothstep(0.02, -0.14, h));
           // Right-horizon crisp twilight glow behind Sky Garden
           float sunGlow = pow(max(0.0, dot(normalize(vec3(d.x, max(0.0, d.y), d.z)), normalize(vec3(0.55, 0.06, -0.82)))), 4.5);
           c = mix(c, horizon * 1.12, sunGlow * 0.42);
@@ -163,21 +164,21 @@ class WorldEngine {
     this.sleigh.group.scale.setScalar(0.95);
     scene.add(this.sleigh.group);
 
-    this.hemi = new THREE.HemisphereLight("#cceeff", "#132240", 0.65);
-    this.sun = new THREE.DirectionalLight("#fff2dc", 1.75);
+    this.hemi = new THREE.HemisphereLight("#cceeff", "#132240", 0.78);
+    this.sun = new THREE.DirectionalLight("#fff2dc", 1.62);
     this.sun.position.set(16, 22, 18);
     this.sun.castShadow = true;
     Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 24, bottom: -20, near: 1, far: 80 });
     this.sun.shadow.bias = -0.00035;
     this.sun.shadow.normalBias = 0.025;
     this.sun.shadow.radius = 4;
-    const rim = new THREE.DirectionalLight("#48cfff", 0.72);
+    const rim = new THREE.DirectionalLight("#48cfff", 0.85);
     rim.position.set(-10, 14, -24);
-    const fill = new THREE.DirectionalLight("#fff0de", 0.38);
+    const fill = new THREE.DirectionalLight("#fff0de", 0.44);
     fill.position.set(-4, 9, 26);
     scene.add(this.hemi, this.sun, rim, fill);
 
-    const floor = S.ground();
+    const floor = (this.floor = S.ground());
     if (!this.mobile) {
       this.reflector = new Reflector(new THREE.CircleGeometry(30.4, 96), {
         clipBias: 0.003,
@@ -315,7 +316,7 @@ class WorldEngine {
     }
     const pm = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pm.fromScene(env, 0.04).texture;
-    this.scene.environmentIntensity = 0.58;
+    this.scene.environmentIntensity = 0.68;
     pm.dispose();
   }
 
@@ -405,6 +406,9 @@ class WorldEngine {
     this.hemi.color.set(t.hemi);
     this.hemi.groundColor.set(t.groundHemi);
     this.sun.color.set(t.sun);
+    if (this.floor?.apronMat) {
+      this.floor.apronMat.color.set(t.hemi).lerp(new THREE.Color(t.low), 0.38);
+    }
     this.bloomBase = t.bloom;
   }
 

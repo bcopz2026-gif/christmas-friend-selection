@@ -463,11 +463,11 @@ body[data-theme="candlelight"] {
 
 body[data-theme="frost"] {
   --bg-night: #020817;
-  --gold-main: #7ee8ff;
-  --surface-top: rgba(6, 26, 54, 0.88);
-  --surface-bottom: rgba(3, 12, 28, 0.94);
-  --surface-border: rgba(86, 224, 255, 0.56);
-  --surface-glow: rgba(0, 245, 184, 0.2);
+  --gold-main: #efd08b;
+  --surface-top: rgba(8, 24, 52, 0.86);
+  --surface-bottom: rgba(4, 12, 28, 0.93);
+  --surface-border: rgba(232, 199, 123, 0.46);
+  --surface-glow: rgba(96, 226, 255, 0.2);
   --card-bg: radial-gradient(circle at top, #0d3a5c 0%, #061c34 65%, #020b18 100%);
 }
 

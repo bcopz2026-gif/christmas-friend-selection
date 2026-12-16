@@ -312,6 +312,27 @@ export function ground() {
   plaza.rotation.x = -Math.PI / 2;
   plaza.renderOrder = 1;
 
+  // Seamless outer snowy foothills apron blending plaza edge into alpine horizon
+  const apronTex = canvasTexture(512, 512, (c, W, H) => {
+    const gr = c.createRadialGradient(W / 2, H / 2, W * 0.14, W / 2, H / 2, W * 0.49);
+    gr.addColorStop(0, "rgba(218, 234, 255, 0.96)");
+    gr.addColorStop(0.26, "rgba(116, 152, 206, 0.78)");
+    gr.addColorStop(0.62, "rgba(38, 66, 122, 0.42)");
+    gr.addColorStop(1, "rgba(12, 22, 52, 0)");
+    c.fillStyle = gr;
+    c.fillRect(0, 0, W, H);
+  });
+  const apronMat = new THREE.MeshStandardMaterial({
+    map: apronTex,
+    color: new THREE.Color("#b4d8f8"),
+    roughness: 0.88,
+    metalness: 0.04,
+    transparent: true,
+    depthWrite: false
+  });
+  const apron = add(g, new THREE.CircleGeometry(155, 64), apronMat, 0, -0.22, -10, false);
+  apron.rotation.x = -Math.PI / 2;
+
   const goldGlow = light("#ffd578", 2.1);
   // Sculpted perimeter stepped curb & glowing trim rings
   add(g, new THREE.TorusGeometry(30.2, 0.32, 12, 84), trimMarble, 0, 0.14, 2, false).rotation.x = Math.PI / 2;
@@ -329,7 +350,7 @@ export function ground() {
   addDetailedPlanter(g, 12.8, 8.2, 2.5, goldGlow);
   addDetailedPlanter(g, -15.8, -1.5, 1.8, goldGlow);
   addDetailedPlanter(g, 15.8, -1.5, 1.8, goldGlow);
-  return { group: g, map };
+  return { group: g, map, apronMat };
 }
 
 export function mountains() {
@@ -827,11 +848,11 @@ export function nameBoard(brand = "BCOPZ") {
   const wireMat = shared("boardWire", () => std("#c9a258", { roughness: 0.35, metalness: 0.7 }));
 
   // Soft warm light & ambient ground shadow pools to anchor board into the marble plaza
-  pool(g, "#080c1c", 14.5, 2.2, 0, 0, 0.58);
-  pool(g, "#ffcf76", 7.8, 2.8, 0, 0.25, 0.42);
+  pool(g, "#080c1c", 14.5, 2.2, 0, 0, 0.44);
+  pool(g, "#ffd484", 7.8, 2.8, 0, 0.25, 0.28);
 
   // Subtle warm local fill light casting golden glow onto adjacent plaza tiles & ribbon
-  const boardLight = new THREE.PointLight("#ffd27d", 7.5, 9.5, 1.7);
+  const boardLight = new THREE.PointLight("#ffd688", 5.2, 9.0, 1.75);
   boardLight.position.set(0, 1.35, 0.95);
   g.add(boardLight);
 
@@ -919,20 +940,20 @@ export function nameBoard(brand = "BCOPZ") {
     map: makeWordTex(true),
     alphaTest: 0.35,
     side: THREE.DoubleSide,
-    roughness: 0.24,
-    metalness: 0.78,
+    roughness: 0.22,
+    metalness: 0.82,
     emissive: new THREE.Color("#6e4710"),
-    emissiveIntensity: 0.38,
-    envMapIntensity: 2.0
+    emissiveIntensity: 0.24,
+    envMapIntensity: 2.15
   });
   const wordBackMat = new THREE.MeshStandardMaterial({
     map: makeWordTex(false),
     alphaTest: 0.35,
     side: THREE.DoubleSide,
     roughness: 0.36,
-    metalness: 0.65,
+    metalness: 0.68,
     emissive: new THREE.Color("#3a2206"),
-    emissiveIntensity: 0.25,
+    emissiveIntensity: 0.18,
     envMapIntensity: 1.4
   });
   const wordGeo = new THREE.PlaneGeometry(4.4, 1.3);
@@ -941,7 +962,7 @@ export function nameBoard(brand = "BCOPZ") {
     const isFace = i === layers - 1 || i === 0;
     add(g, wordGeo, isFace ? wordFrontMat : wordBackMat, 0, 1.24, -0.11 + i * 0.024, false);
   }
-  halo(g, "#ffd472", 3.4, 0, 1.22, 0.14, 0.22);
+  halo(g, "#ffd472", 3.2, 0, 1.22, 0.14, 0.16);
 
   // Left & Right 3D Holly Leaf & Glossy Red Berry Clusters
   for (const s of [-1, 1]) {
@@ -961,7 +982,8 @@ export function nameBoard(brand = "BCOPZ") {
     }
   }
 
-  // Gently Arched Fairy-Lit Wooden Fence Wings following the Circular Plaza Edge
+  // Gently Arched Fairy-Lit Wooden Fence Wings with Plaza Lantern Finials
+  const finialGlow = light("#ffe096", 2.0);
   const bulbs = [];
   for (const s of [-1, 1]) {
     const startX = s * 2.65;
@@ -975,12 +997,18 @@ export function nameBoard(brand = "BCOPZ") {
 
     for (let i = 0; i < postPts.length; i++) {
       const [px, pz] = postPts[i];
-      add(g, box(0.18, 0.96, 0.16), wood, px, 0.48, pz);
-      const cap = add(g, cone(0.14, 0.16, 4), wood, px, 1.04, pz);
+      add(g, box(0.24, 0.14, 0.22), trimMarble, px, 0.07, pz);
+      add(g, box(0.18, 0.94, 0.16), wood, px, 0.52, pz);
+      const cap = add(g, cone(0.14, 0.16, 4), wood, px, 1.06, pz);
       cap.rotation.y = Math.PI / 4;
-      add(g, ball(0.11, 8), snow, px, 1.07, pz, false).scale.set(1.25, 0.45, 1.2);
+      add(g, ball(0.11, 8), snow, px, 1.09, pz, false).scale.set(1.25, 0.45, 1.2);
+      if (i === 0 || i === postPts.length - 1) {
+        add(g, box(0.22, 0.05, 0.2), goldMat, px, 0.99, pz, false);
+        add(g, ball(0.085, 8), finialGlow, px, 1.21, pz, false);
+        halo(g, "#ffd470", 0.75, px, 1.21, pz, 0.36);
+      }
       // Soft snow mound anchoring post base into marble floor
-      add(g, ball(0.16, 8), snow, px, 0.03, pz + 0.05, false).scale.set(1.3, 0.32, 1.15);
+      add(g, ball(0.16, 8), snow, px, 0.03, pz + 0.06, false).scale.set(1.3, 0.32, 1.15);
 
       if (i < postPts.length - 1) {
         const [nx, nz] = postPts[i + 1];
