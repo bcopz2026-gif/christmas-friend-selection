@@ -938,7 +938,9 @@ export function createChristmasCity(scene) {
 
   // Plush perimeter snowdrifts tucked neatly around the rim curb
   const driftGeo = ball(1, 12);
-  const driftMat = new THREE.MeshPhysicalMaterial({ color: "#eef6ff", roughness: 0.55, sheen: 0.75, sheenColor: new THREE.Color("#dceeff") });
+  const driftMat = isMobileDevice
+    ? new THREE.MeshStandardMaterial({ color: "#eef6ff", roughness: 0.55 })
+    : new THREE.MeshPhysicalMaterial({ color: "#eef6ff", roughness: 0.55, sheen: 0.75, sheenColor: new THREE.Color("#dceeff") });
   const driftCount = 24;
   const drifts = new THREE.InstancedMesh(driftGeo, driftMat, driftCount);
   for (let i = 0; i < driftCount; i++) {

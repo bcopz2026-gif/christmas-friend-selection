@@ -336,7 +336,10 @@
   // =========================================================
   document.getElementById("zoomInBtn").addEventListener("click", () => world.adjustZoom(0.28));
   document.getElementById("zoomOutBtn").addEventListener("click", () => world.adjustZoom(-0.28));
-  document.getElementById("resetCamBtn").addEventListener("click", () => world.resetCamera());
+  document.getElementById("resetCamBtn").addEventListener("click", () => {
+    document.querySelectorAll(".landmark-btn").forEach((b) => b.classList.toggle("active", b.dataset.landmark === "plaza"));
+    world.resetCamera();
+  });
 
   const musicBtn = document.getElementById("musicBtn");
   musicBtn.addEventListener("click", () => {

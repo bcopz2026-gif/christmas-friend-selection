@@ -45,14 +45,21 @@ class Particles {
   }
   update(dt) {
     const { position, color, size } = this.points.geometry.attributes;
-    this.items.forEach((p, i) => {
-      if (p.life <= 0) return size.setX(i, 0);
+    let dirty = false;
+    for (let i = 0; i < this.max; i++) {
+      const p = this.items[i];
+      if (p.life <= 0) {
+        if (size.getX(i) !== 0) { size.setX(i, 0); dirty = true; }
+        continue;
+      }
+      dirty = true;
       p.life -= dt; p.vy -= p.gravity * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       position.setXYZ(i, p.x, p.y, p.z);
-      color.setXYZW(i, p.c.r, p.c.g, p.c.b, Math.max(0, Math.min(1, (p.life / p.max) * 1.6)));
+      const a = p.life / p.max;
+      color.setXYZW(i, p.c.r, p.c.g, p.c.b, a > 0.625 ? 1 : a < 0 ? 0 : a * 1.6);
       size.setX(i, p.size + p.grow * (p.max - p.life));
-    });
-    position.needsUpdate = color.needsUpdate = size.needsUpdate = true;
+    }
+    if (dirty) position.needsUpdate = color.needsUpdate = size.needsUpdate = true;
   }
 }
 
@@ -100,6 +107,13 @@ class WorldEngine {
     this._shadowFrame = 2;
     this._tmpA = new THREE.Vector3();
     this._tmpB = new THREE.Vector3();
+    this._tmpFwd = new THREE.Vector3();
+    this._tmpRight = new THREE.Vector3();
+    this._tmpV2 = new THREE.Vector2();
+    this._upAxis = new THREE.Vector3(0, 1, 0);
+    this._lastPropCheck = 0;
+    this._hoveredProp = null;
+    this._pointerDirty = false;
 
     this._buildScene();
     this._buildCamera();
@@ -189,12 +203,12 @@ class WorldEngine {
 
     const floor = (this.floor = S.ground());
     if (!this.mobile) {
-      this.reflector = new Reflector(new THREE.CircleGeometry(30.4, 96), {
+      this.reflector = new Reflector(new THREE.CircleGeometry(30.4, 72), {
         clipBias: 0.003,
-        textureWidth: 1024,
-        textureHeight: 1024,
+        textureWidth: 512,
+        textureHeight: 512,
         color: 0x3f5280,
-        multisample: 2
+        multisample: 0
       });
       this.reflector.rotation.x = -Math.PI / 2;
       this.reflector.position.set(0, -0.02, 2);
@@ -352,9 +366,12 @@ class WorldEngine {
 
   _syncPixelRatio() {
     const dpr = window.devicePixelRatio || 1;
+    const w = this.canvas.clientWidth || window.innerWidth || 1280;
+    const h = this.canvas.clientHeight || window.innerHeight || 720;
+    const largeScreen = w * h > 2000000;
     const cap = this.mobile
-      ? (this.quality === 1 ? 1.35 : 1.05)
-      : (this.quality === 2 ? 2 : (dpr >= 1.5 ? 1.5 : dpr));
+      ? (this.quality === 1 ? 1.3 : 1.0)
+      : (this.quality === 2 ? (largeScreen ? 1.5 : 2) : (dpr >= 1.5 ? 1.5 : dpr));
     this.pixelRatio = Math.min(dpr, cap);
     this.renderer.setPixelRatio(this.pixelRatio);
   }
@@ -369,7 +386,7 @@ class WorldEngine {
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     }
     this.snow[0].visible = q > 0;
-    if (this.reflector) this.reflector.visible = q > 0;
+    if (this.reflector) this.reflector.visible = !this.mobile && q === 2;
     this._resize(preserveCamera);
   }
 
@@ -567,7 +584,7 @@ class WorldEngine {
   adjustZoom(delta) {
     if (!this.camera) return;
     const offset = this.camera.position.clone().sub(this.controls.target);
-    const d = THREE.MathUtils.clamp(offset.length() * (1 - delta), 8.5, 48);
+    const d = THREE.MathUtils.clamp(offset.length() * (1 - delta), 4.5, 58);
     this.flight = { target: this.controls.target.clone(), pos: this.controls.target.clone().add(offset.setLength(d)) };
   }
 
@@ -597,7 +614,8 @@ class WorldEngine {
   }
 
   _rayFrom(x, y) {
-    this.ray.setFromCamera(new THREE.Vector2((x / this.width) * 2 - 1, 1 - (y / this.height) * 2), this.camera);
+    this._tmpV2.set((x / this.width) * 2 - 1, 1 - (y / this.height) * 2);
+    this.ray.setFromCamera(this._tmpV2, this.camera);
     return this.ray;
   }
   _pickProp(x, y) { return this._rayFrom(x, y).intersectObjects(this.proxies, false)[0]?.object || null; }
@@ -668,10 +686,11 @@ class WorldEngine {
       if (e.pointerType === "touch") return;
       const [x, y] = local(e);
       this.pointer = { x, y };
+      this._pointerDirty = true;
       if (e.buttons === 0 && this.time - lastTrail > 0.05) {
         lastTrail = this.time;
         const ray = this._rayFrom(x, y).ray;
-        this.fx.emit(ray.at(12, new THREE.Vector3()), V(rand(-0.2, 0.2), rand(0, 0.5), 0), "#ffeaa7", 0.09, 0.5);
+        this.fx.emit(ray.at(12, this._tmpA), V(rand(-0.2, 0.2), rand(0, 0.5), 0), "#ffeaa7", 0.09, 0.5);
       }
     });
     const release = () => { fingers = Math.max(0, fingers - 1); };
@@ -698,7 +717,7 @@ class WorldEngine {
         this.onPropInteract("sky");
       }
     });
-    c.addEventListener("pointerleave", () => { this.pointer = null; });
+    c.addEventListener("pointerleave", () => { this.pointer = null; this._hoveredProp = null; });
     c.addEventListener("dblclick", (e) => {
       const [x, y] = local(e);
       if (this._pickSanta(x, y)) return;
@@ -751,14 +770,16 @@ class WorldEngine {
       if (now - since > 3000) {
         const fps = (frames * 1000) / (now - since);
         frames = 0; since = now;
-        if (fps < 24) {
+        const dropThreshold = !this.mobile && this.quality === 2 ? 38 : 24;
+        const recoverThreshold = !this.mobile && this.quality === 1 ? 56 : 48;
+        if (fps < dropThreshold) {
           highStreak = 0;
           if (++lowStreak >= 2 && this.quality > 0) {
             this.quality--;
             lowStreak = 0;
             this._applyQuality(true);
           }
-        } else if (fps >= 48) {
+        } else if (fps >= recoverThreshold) {
           lowStreak = 0;
           if (++highStreak >= 2 && this.quality < maxQuality) {
             this.quality++;
@@ -823,12 +844,18 @@ class WorldEngine {
       } else {
         if (Math.random() < dt * 0.85) s.heading += rand(-0.85, 0.85);
         let vx = Math.sin(s.heading), vz = Math.cos(s.heading);
-        const push = (ox, oz, r, k) => {
-          const dx = s.x - ox, dz = s.z - oz, d = Math.hypot(dx, dz);
-          if (d < r && d > 0.01) { const f = ((r - d) / r) * k; vx += (dx / d) * f; vz += (dz / d) * f; }
-        };
-        for (const o of this.santas) if (o !== s && o.visible) push(o.x, o.z, 1.3 * s.size, 2.6);
-        obstacles.forEach((o, i) => push(o.x, o.z, radius[i] + 0.4, 4));
+        for (let oi = 0; oi < this.santas.length; oi++) {
+          const o = this.santas[oi];
+          if (o === s || !o.visible) continue;
+          const r = 1.3 * s.size;
+          const dx = s.x - o.x, dz = s.z - o.z, d2 = dx * dx + dz * dz;
+          if (d2 < r * r && d2 > 0.0001) { const d = Math.sqrt(d2), f = ((r - d) / r) * 2.6; vx += (dx / d) * f; vz += (dz / d) * f; }
+        }
+        for (let oi = 0; oi < obstacles.length; oi++) {
+          const o = obstacles[oi], r = radius[oi] + 0.4;
+          const dx = s.x - o.x, dz = s.z - o.z, d2 = dx * dx + dz * dz;
+          if (d2 < r * r && d2 > 0.0001) { const d = Math.sqrt(d2), f = ((r - d) / r) * 4; vx += (dx / d) * f; vz += (dz / d) * f; }
+        }
         if (s.x < -hw + 1) vx += 1.5; if (s.x > hw - 1) vx -= 1.5;
         if (s.z < z0 + 1) vz += 1.5; if (s.z > z1 - 1) vz -= 1.5;
         const len = Math.hypot(vx, vz) || 1;
@@ -864,12 +891,12 @@ class WorldEngine {
     const len = Math.hypot(mx, mz) || 1;
     mx /= len; mz /= len;
 
-    const fwd = new THREE.Vector3();
+    const fwd = this._tmpFwd;
     this.camera.getWorldDirection(fwd);
     fwd.y = 0;
     if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1);
     fwd.normalize();
-    const right = new THREE.Vector3().crossVectors(fwd, V(0, 1, 0)).normalize();
+    const right = this._tmpRight.crossVectors(fwd, this._upAxis).normalize();
 
     const sprint = k.ShiftLeft || k.ShiftRight ? 1.55 : 1;
     const step = dt * 10.5 * sprint;
@@ -944,7 +971,14 @@ class WorldEngine {
 
     const hovered = this.pointer ? this._pickSanta(this.pointer.x, this.pointer.y) : null;
     if (hovered !== this.hovered) { this.hovered = hovered; this.onHoverSanta(hovered); }
-    const prop = this.pointer && !hovered ? this._pickProp(this.pointer.x, this.pointer.y) : null;
+    if (!this.pointer || hovered) {
+      this._hoveredProp = null;
+    } else if (this._pointerDirty || t - this._lastPropCheck > 0.09) {
+      this._pointerDirty = false;
+      this._lastPropCheck = t;
+      this._hoveredProp = this._pickProp(this.pointer.x, this.pointer.y);
+    }
+    const prop = this._hoveredProp;
     this.canvas.style.cursor = hovered || prop ? "pointer" : "grab";
 
     this._walk(dt);
@@ -972,9 +1006,17 @@ class WorldEngine {
     this.actors.commit(this.santas.length);
     this.contact.count = this.santas.length;
     this.rings.count = rings;
-    this.printList = this.printList.filter((p) => (p.life -= dt) > 0);
-    this.printList.forEach((p, i) => { const k = Math.min(1, p.life); set(this.prints, i, p.x, p.y ?? 0.04, p.z, 0.2 * k, 0.32 * k, p.yaw); });
-    this.prints.count = this.printList.length;
+    let pk = 0;
+    for (let i = 0; i < this.printList.length; i++) {
+      const p = this.printList[i];
+      if ((p.life -= dt) > 0) {
+        this.printList[pk] = p;
+        const k = p.life < 1 ? p.life : 1;
+        set(this.prints, pk++, p.x, p.y ?? 0.04, p.z, 0.2 * k, 0.32 * k, p.yaw);
+      }
+    }
+    this.printList.length = pk;
+    this.prints.count = pk;
     for (const m of [this.contact, this.rings, this.prints]) m.instanceMatrix.needsUpdate = true;
     if (this.rings.instanceColor) this.rings.instanceColor.needsUpdate = true;
 

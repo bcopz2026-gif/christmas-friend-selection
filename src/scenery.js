@@ -549,19 +549,31 @@ export function citadel() {
 
   const innerCrystal = add(crystalGroup, new THREE.OctahedronGeometry(0.95, 0), light("#ffeaa2", 2.4), 0, 0, 0, false);
   innerCrystal.scale.set(1.0, 1.35, 0.55);
-  const outerMat = new THREE.MeshPhysicalMaterial({
-    color: "#ffd97d",
-    emissive: "#c88218",
-    emissiveIntensity: 0.7,
-    roughness: 0.08,
-    metalness: 0.5,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 2.2,
-    transparent: true,
-    opacity: 0.86,
-    flatShading: true
-  });
+  const outerMat = isMobileDevice
+    ? new THREE.MeshStandardMaterial({
+        color: "#ffd97d",
+        emissive: "#c88218",
+        emissiveIntensity: 0.7,
+        roughness: 0.14,
+        metalness: 0.55,
+        envMapIntensity: 1.9,
+        transparent: true,
+        opacity: 0.88,
+        flatShading: true
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: "#ffd97d",
+        emissive: "#c88218",
+        emissiveIntensity: 0.7,
+        roughness: 0.08,
+        metalness: 0.5,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        envMapIntensity: 2.2,
+        transparent: true,
+        opacity: 0.86,
+        flatShading: true
+      });
   const crystal = add(crystalGroup, new THREE.OctahedronGeometry(1.45, 0), outerMat, 0, 0, 0, false);
   crystal.scale.set(1.05, 1.35, 0.65);
   for (let i = 0; i < 6; i++) {
