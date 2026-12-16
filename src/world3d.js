@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { createSantaMeshes, MAX } from "./santas.js";
+import { createSantaMeshes, createGiftBoxMeshes, MAX } from "./santas.js";
 import * as S from "./scenery.js";
 import { createDetails } from "./details.js";
 import { createChristmasCity } from "./city.js";
@@ -62,7 +62,31 @@ class WorldEngine {
     this.onSelectSanta = options.onSelectSanta || (() => {});
     this.onHoverSanta = options.onHoverSanta || (() => {});
     this.onPropInteract = options.onPropInteract || (() => {});
+    this.onProximityChange = options.onProximityChange || (() => {});
     this.santas = [];
+    this.ambientSantas = Array.from({ length: 12 }, (_, i) => ({
+      santaIndex: i + 1,
+      x: Math.cos((i / 12) * Math.PI * 2) * (10 + (i % 3) * 4.5),
+      z: -2 + Math.sin((i / 12) * Math.PI * 2) * 10,
+      heading: (i / 12) * Math.PI * 2,
+      yaw: 0,
+      speed: rand(0.95, 1.45),
+      walkPhase: rand(0, 6.28),
+      pauseTimer: 0,
+      waveTimer: 0,
+      jumpTimer: 0,
+      vanishTimer: 0,
+      y: 0,
+      climbing: false,
+      vanishing: false,
+      visible: 1,
+      moving: true,
+      size: 0.96 + (i % 3) * 0.06
+    }));
+    this.keys = {};
+    this.touchMove = { x: 0, z: 0 };
+    this.nearestTarget = null;
+    this._lastProxKey = "";
     this.revealedIds = new Set();
     this.participantMap = new Map();
     this.hideRevealed = true;
@@ -191,7 +215,10 @@ class WorldEngine {
       this.reflector.position.set(0, -0.02, 2);
       scene.add(this.reflector);
     }
-    scene.add(floor.group, S.mountains());
+    scene.add(this.floor.group, S.mountains());
+    this.moon = S.fullMoon();
+    this.lakes = S.frozenLakes();
+    scene.add(this.moon, this.lakes);
     this.details = createDetails(scene);
     this.city = createChristmasCity(scene);
     this.land = createLandObjects(scene);
@@ -211,6 +238,7 @@ class WorldEngine {
       scene.add(cornerGlow);
     }
 
+    this.giftBoxes = createGiftBoxMeshes(scene);
     this.actors = createSantaMeshes(scene);
     const flatPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const decal = (color, opacity, max, map = S.glowTexture) => {
@@ -244,6 +272,14 @@ class WorldEngine {
     this.rings.material.blending = THREE.AdditiveBlending;
     this.rings.setColorAt(0, new THREE.Color());
 
+    // Dedicated glowing 3D proximity indicator ring when exploring near objects/gift boxes
+    this.proxRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.92, 0.05, 10, 36).rotateX(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#7ef0ff", transparent: true, opacity: 0.88 })
+    );
+    this.proxRing.visible = false;
+    scene.add(this.proxRing);
+
     this.fx = new Particles(scene, this.mobile ? 800 : 1800, THREE.AdditiveBlending);
     this.rockets = [];
 
@@ -254,7 +290,10 @@ class WorldEngine {
       m.userData = { id, label }; scene.add(m); this.proxies.push(m); return m;
     };
     this.hit = {
-      citadel: proxy("citadel", "💎 Tap Crystal Citadel!", new THREE.CylinderGeometry(4.5, 5.5, 13, 12)),
+      citadel: proxy("citadel", "🎄 Grand Christmas Tree — Tap or [E]!", new THREE.CylinderGeometry(4.5, 5.5, 14, 12)),
+      workshop: proxy("workshop", "🎅 Santa's Workshop — Tap or [E]!", new THREE.BoxGeometry(6.5, 6.0, 5.5)),
+      lakeL: proxy("lake", "❄️ Frozen Crystal Lake — Tap or [E]!", new THREE.CylinderGeometry(12, 12, 1.8, 16)),
+      lakeR: proxy("lake", "❄️ Frozen Crystal Lake — Tap or [E]!", new THREE.CylinderGeometry(12, 12, 1.8, 16)),
       pavilion: proxy("pavilion", "🏛 Explore Santa Town Pavilion!", new THREE.BoxGeometry(9, 5, 9)),
       garden: proxy("garden", "🌸 Visit Sky Garden Island!", new THREE.SphereGeometry(6, 10, 8)),
       islands: proxy("islands", "✨ Wish Upon Magic Islands!", new THREE.BoxGeometry(20, 8, 10)),
@@ -267,7 +306,7 @@ class WorldEngine {
     const tall = aspect < 0.95;
     const hw = tall ? 6.6 : Math.min(15.5, 8.2 + (aspect - 0.95) * 8);
     const z1 = tall ? 12.6 : 9.4;
-    this.bounds = { hw, z0: -8.5, z1 };
+    this.bounds = { hw, z0: -4.2, z1 };
 
     this.citadel.group.position.set(0, 0, -10.8);
     this.citadel.group.scale.setScalar(tall ? 0.85 : 1);
@@ -284,6 +323,9 @@ class WorldEngine {
     this.lampLights.forEach((l, i) => l.position.set(spots[i + 2][0], 3.0, spots[i + 2][1]));
 
     this.hit.citadel.position.set(0, 6.5, -10.8);
+    this.hit.workshop.position.set(20.2, 2.6, -21.0);
+    this.hit.lakeL.position.set(-34.5, 0.5, -1.5);
+    this.hit.lakeR.position.set(34.5, 0.5, 1.5);
     this.hit.pavilion.position.copy(this.pavilion.group.position).add(V(2, 2.2, 2));
     this.hit.garden.position.copy(this.skyGarden.group.position).add(V(0, 2.5, 0));
     this.hit.islands.position.set(-14, 14, -40);
@@ -301,10 +343,9 @@ class WorldEngine {
   _buildCamera() {
     this.camera = new THREE.PerspectiveCamera(42, 1.6, 0.5, 420);
     const c = (this.controls = new OrbitControls(this.camera, this.canvas));
-    c.enableDamping = true; c.dampingFactor = 0.065; c.rotateSpeed = 0.45; c.zoomToCursor = false;
-    c.minDistance = 8.5; c.maxDistance = 48;
-    c.minAzimuthAngle = -0.7; c.maxAzimuthAngle = 0.7;
-    c.minPolarAngle = 0.82; c.maxPolarAngle = 1.5;
+    c.enableDamping = true; c.dampingFactor = 0.065; c.rotateSpeed = 0.52; c.zoomToCursor = false;
+    c.minDistance = 4.5; c.maxDistance = 58;
+    c.minPolarAngle = 0.35; c.maxPolarAngle = 1.48;
     c.screenSpacePanning = true;
     c.addEventListener("start", () => (this.flight = null));
 
@@ -358,15 +399,40 @@ class WorldEngine {
   flyToLandmark(id) {
     if (!this.camera) return;
     if (id === "plaza") return this.resetCamera();
-    if (id === "town") {
-      const target = this.pavilion.group.position.clone().add(V(3.2, 2.0, 2.5));
-      this.flight = { target, pos: target.clone().add(V(8.5, 3.8, 12.5)) };
+    if (id === "tree" || id === "citadel") {
+      this.flight = { target: V(0, 4.6, -11.4), pos: V(0, 8.2, 5.5) };
+    } else if (id === "workshop") {
+      this.flight = { target: V(20.2, 2.5, -21.0), pos: V(13.5, 5.8, -11.5) };
+    } else if (id === "lake") {
+      this.flight = { target: V(-31.5, 1.0, -1.5), pos: V(-17.5, 6.5, 8.5) };
+    } else if (id === "town" || id === "village") {
+      this.flight = { target: V(-17.5, 2.6, -15.5), pos: V(-8.5, 6.8, -2.5) };
     } else if (id === "island") {
       this.flight = { target: V(-4, 11.5, -24), pos: V(-2, 11.5, 16) };
     } else if (id === "garden") {
       const target = this.skyGarden.group.position.clone().add(V(-1.5, 2.2, 0));
       this.flight = { target, pos: target.clone().add(V(-8.5, 3.2, 14.5)) };
     }
+  }
+
+  setMoveInput(dx, dz) {
+    this.touchMove.x = THREE.MathUtils.clamp(dx || 0, -1, 1);
+    this.touchMove.z = THREE.MathUtils.clamp(dz || 0, -1, 1);
+  }
+
+  interactNearest() {
+    const n = this.nearestTarget;
+    if (!n) return false;
+    if (n.kind === "gift") {
+      n.santa.jumpTimer = 0.65;
+      this.onSelectSanta(n.santa);
+      return true;
+    }
+    if (n.kind === "prop") {
+      this._interact(n.prop);
+      return true;
+    }
+    return false;
   }
 
   updateParticipant(person) {
@@ -379,18 +445,23 @@ class WorldEngine {
     const total = Math.min(MAX, order.length);
     const { hw, z0, z1 } = this.bounds;
     const cols = Math.max(1, Math.ceil(Math.sqrt((total * hw * 2) / (z1 - z0)))), rows = Math.max(1, Math.ceil(total / cols));
-    const size = Math.max(0.76, Math.min(1.16, 1.16 - (total - 65) * 0.0028));
+    const size = Math.max(0.76, Math.min(1.12, 1.12 - (total - 65) * 0.0026));
     this.santas = order.slice(0, total).map((participantId, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const gx = -hw + ((col + 0.5) / cols) * hw * 2 + rand(-0.22, 0.22);
+      const gz = z0 + ((row + 0.5) / rows) * (z1 - z0) + rand(-0.18, 0.18);
       const s = this.santas[i] || {
         santaIndex: i + 1,
-        x: -hw + (((i % cols) + rand(0.25, 0.75)) / cols) * hw * 2,
-        z: z0 + ((Math.floor(i / cols) + rand(0.25, 0.75)) / rows) * (z1 - z0),
-        heading: rand(0, 6.283), yaw: rand(-1, 1), speed: rand(0.85, 1.35), walkPhase: rand(0, 6.283),
-        pauseTimer: Math.random() < 0.16 ? rand(0.8, 2.2) : 0, waveTimer: 0, jumpTimer: 0, vanishTimer: 0,
+        x: gx,
+        z: gz,
+        heading: rand(0, 6.283), yaw: rand(-0.45, 0.45), speed: 0, walkPhase: rand(0, 6.283),
+        pauseTimer: 0, waveTimer: 0, jumpTimer: 0, vanishTimer: 0,
         y: 0, climbing: false, vanishing: false, visible: 1, moving: false
       };
       s.participantId = participantId;
-      s.size = size * (0.96 + (i % 5) * 0.022);
+      s.size = size * (0.94 + (i % 4) * 0.03);
+      s.y = this._surfaceAt(s.x, s.z);
       return s;
     });
     if (this.hovered && !this.santas.includes(this.hovered)) this.hovered = null;
@@ -527,7 +598,7 @@ class WorldEngine {
     for (const s of this.santas) {
       if (s.vanishing || !this._isShown(s)) continue;
       const foot = this._screen(V(s.x, s.y || 0, s.z)), top = this._screen(V(s.x, (s.y || 0) + 1.7 * s.size, s.z));
-      const h = foot.y - top.y, w = Math.max(14, h * 0.36);
+      const h = Math.max(16, foot.y - top.y), w = Math.max(20, h * 0.65);
       if (Math.abs(x - foot.x) > w || y < top.y - 4 || y > foot.y + 6) continue;
       const depth = this.camera.position.distanceToSquared(V(s.x, (s.y || 0) + 1, s.z));
       if (depth < bestDepth) { best = s; bestDepth = depth; }
@@ -545,8 +616,14 @@ class WorldEngine {
     const id = prop.userData.id;
     if (id === "citadel") {
       this.timers.tree = 3.2;
-      this.fx.burst(V(0, 10.6, -11.4), "#8ae6ff", 95, 7, 0.42, 1.6);
-      this.fx.burst(V(0, 10.6, -11.4), "#ffd478", 65, 5, 0.35, 1.4);
+      this.fx.burst(V(0, 12.2, -12.4), "#ffd478", 95, 7, 0.42, 1.6);
+      this.fx.burst(V(0, 10.6, -12.4), "#8ae6ff", 75, 6, 0.36, 1.5);
+    } else if (id === "workshop") {
+      this.fx.burst(V(20.2, 3.6, -19.5), "#ffd478", 80, 5.2, 0.34, 1.4);
+      this.fx.burst(V(20.2, 4.4, -19.5), "#ff5c7c", 50, 4.2, 0.28, 1.2);
+    } else if (id === "lake") {
+      const side = this.controls.target.x > 0 ? 34.5 : -34.5;
+      this.fx.burst(V(side, 0.8, 0), "#9ceeff", 85, 5.5, 0.32, 1.4);
     } else if (id === "pavilion") {
       this.timers.church = 2.6;
       this.fx.burst(this.pavilion.group.position.clone().add(V(2.5, 3.6, 3.5)), "#ffd478", 55, 4, 0.32, 1.3, 0.5);
@@ -642,6 +719,22 @@ class WorldEngine {
     });
     c.addEventListener("webglcontextlost", (e) => e.preventDefault());
     c.addEventListener("webglcontextrestored", () => location.reload());
+
+    // WASD / Arrow-Key Village Exploration & [E]/[Space] Proximity Interaction
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || document.querySelector(".modal-backdrop:not(.hidden)")) return;
+      this.keys[e.code] = true;
+      if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+        this.flight = null;
+        if (e.code.startsWith("Arrow")) e.preventDefault();
+      }
+      if ((e.code === "KeyE" || e.code === "Space") && !e.repeat) {
+        if (this.interactNearest()) e.preventDefault();
+      }
+    });
+    window.addEventListener("keyup", (e) => { this.keys[e.code] = false; });
+    window.addEventListener("blur", () => { this.keys = {}; this.touchMove = { x: 0, z: 0 }; });
   }
 
   start() {
@@ -694,11 +787,11 @@ class WorldEngine {
     const pavSc = this.tall ? 0.72 : 1;
     const obstacles = [
       ...this.lamps.map((l) => l.position),
-      V(0, 0, -9.2), // Citadel fountain pool
-      V(0, 0, -11.5), // Citadel crystal spire core
-      V(pavPos.x, 0, pavPos.z), // Pavilion glass wall
-      V(-15.2, 0, 13.8), V(15.2, 0, 13.8), // Market stalls
-      V(-9.6, 0, 12.2), V(9.6, 0, 12.2), // Snowmen
+      V(0, 0, -9.2),
+      V(0, 0, -12.4),
+      V(pavPos.x, 0, pavPos.z),
+      V(-15.2, 0, 13.8), V(15.2, 0, 13.8),
+      V(-9.6, 0, 12.2), V(9.6, 0, 12.2),
       ...this.land.obstacles.map((o) => o.pos)
     ];
     const radius = [
@@ -707,30 +800,39 @@ class WorldEngine {
       2.2, 2.2, 0.95, 0.95,
       ...this.land.obstacles.map((o) => o.r)
     ];
+
+    // Animate Friend-Selection Gift Boxes (gentle bounce & opening timers inside Christmas Friendship Plaza)
     for (const s of this.santas) {
       s.waveTimer = Math.max(0, s.waveTimer - dt);
       s.jumpTimer = Math.max(0, s.jumpTimer - dt);
       s.visible = this._isShown(s) ? 1 : 0;
-      s.moving = false;
-      s.climbing = false;
       if (s.vanishing) {
         s.vanishTimer -= dt;
+        if (Math.random() < dt * 24) {
+          this.fx.emit(V(s.x + rand(-0.25, 0.25), (s.y || 0) + 0.9, s.z + rand(-0.25, 0.25)), V(rand(-0.5, 0.5), rand(1.4, 2.8), rand(-0.5, 0.5)), Math.random() < 0.5 ? "#ffd478" : "#8ae6ff", 0.22, 0.8);
+        }
         if (s.vanishTimer <= 0) { s.vanishTimer = 0; s.vanishing = false; s.visible = this._isShown(s) ? 1 : 0; }
-        continue;
       }
-      if (!s.visible) continue;
-      const toCamera = Math.atan2(this.camera.position.x - s.x, this.camera.position.z - s.z);
+    }
+
+    // Animate Cheerful Ambient Village Santas walking & climbing around Christmas Village
+    for (const s of this.ambientSantas) {
+      s.waveTimer = Math.max(0, s.waveTimer - dt);
+      s.jumpTimer = Math.max(0, s.jumpTimer - dt);
+      s.moving = false;
+      s.climbing = false;
+      const toExplorer = Math.atan2(this.controls.target.x - s.x, this.controls.target.z - s.z);
+      const distToExplorer = Math.hypot(this.controls.target.x - s.x, this.controls.target.z - s.z);
       let want = s.yaw;
-      if (s === this.hovered) {
-        s.waveTimer = Math.max(s.waveTimer, 0.38);
-        if (s.jumpTimer <= 0) s.jumpTimer = 0.55;
-        want = toCamera;
+      if (distToExplorer < 5.5) {
+        s.waveTimer = Math.max(s.waveTimer, 0.5);
+        want = toExplorer;
       } else if (s.pauseTimer > 0) {
         s.pauseTimer -= dt;
-        want = toCamera;
-      } else if (Math.random() < dt * 0.14) {
-        s.pauseTimer = rand(0.9, 2.4);
-        if (Math.random() < 0.6) s.waveTimer = s.pauseTimer;
+        want = Math.atan2(this.camera.position.x - s.x, this.camera.position.z - s.z);
+      } else if (Math.random() < dt * 0.16) {
+        s.pauseTimer = rand(0.9, 2.2);
+        s.waveTimer = s.pauseTimer;
       } else {
         if (Math.random() < dt * 0.85) s.heading += rand(-0.85, 0.85);
         let vx = Math.sin(s.heading), vz = Math.cos(s.heading);
@@ -738,14 +840,15 @@ class WorldEngine {
           const dx = s.x - ox, dz = s.z - oz, d = Math.hypot(dx, dz);
           if (d < r && d > 0.01) { const f = ((r - d) / r) * k; vx += (dx / d) * f; vz += (dz / d) * f; }
         };
-        for (const o of this.santas) if (o !== s && o.visible) push(o.x, o.z, 1.3 * s.size, 2.6);
-        obstacles.forEach((o, i) => push(o.x, o.z, radius[i] + 0.4, 4));
-        if (s.x < -hw + 1) vx += 1.5; if (s.x > hw - 1) vx -= 1.5;
-        if (s.z < z0 + 1) vz += 1.5; if (s.z > z1 - 1) vz -= 1.5;
+        for (const o of this.ambientSantas) if (o !== s) push(o.x, o.z, 1.5, 2.6);
+        for (const g of this.santas) if (g.visible) push(g.x, g.z, 1.25, 2.2);
+        obstacles.forEach((o, i) => push(o.x, o.z, radius[i] + 0.45, 4));
+        if (s.x < -hw - 4) vx += 1.5; if (s.x > hw + 4) vx -= 1.5;
+        if (s.z < -16) vz += 1.5; if (s.z > z1) vz -= 1.5;
         const len = Math.hypot(vx, vz) || 1;
         s.heading = Math.atan2(vx, vz);
-        s.x = THREE.MathUtils.clamp(s.x + (vx / len) * s.speed * dt, -hw, hw);
-        s.z = THREE.MathUtils.clamp(s.z + (vz / len) * s.speed * dt, z0, z1);
+        s.x = THREE.MathUtils.clamp(s.x + (vx / len) * s.speed * dt, -hw - 5, hw + 5);
+        s.z = THREE.MathUtils.clamp(s.z + (vz / len) * s.speed * dt, -17, z1 + 0.3);
         s.moving = true;
         want = s.heading;
         const before = s.walkPhase;
@@ -767,6 +870,85 @@ class WorldEngine {
     }
   }
 
+  _updateMovement(dt) {
+    const k = this.keys;
+    let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + this.touchMove.x;
+    let mz = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + this.touchMove.z;
+    if (!mx && !mz) return;
+    const len = Math.hypot(mx, mz) || 1;
+    mx /= len; mz /= len;
+
+    const fwd = new THREE.Vector3();
+    this.camera.getWorldDirection(fwd);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1);
+    fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, V(0, 1, 0)).normalize();
+
+    const sprint = k.ShiftLeft || k.ShiftRight ? 1.55 : 1;
+    const step = dt * 10.5 * sprint;
+    const dx = (fwd.x * mz + right.x * mx) * step;
+    const dz = (fwd.z * mz + right.z * mx) * step;
+
+    const tg = this.controls.target;
+    const nx = THREE.MathUtils.clamp(tg.x + dx, -36, 36);
+    const nz = THREE.MathUtils.clamp(tg.z + dz, -24, 24);
+    const appliedX = nx - tg.x, appliedZ = nz - tg.z;
+    tg.x = nx;
+    tg.z = nz;
+    const surfY = Math.max(0.9, this._surfaceAt(nx, nz) + 1.15);
+    const dy = (surfY - tg.y) * Math.min(1, dt * 5);
+    tg.y += dy;
+    this.camera.position.x += appliedX;
+    this.camera.position.z += appliedZ;
+    this.camera.position.y = Math.max(1.8, this.camera.position.y + dy);
+
+    if (Math.random() < dt * 10) {
+      this.fx.emit(V(nx + rand(-0.4, 0.4), 0.15, nz + rand(-0.4, 0.4)), V(0, rand(0.3, 0.8), 0), "#9ceeff", 0.14, 0.7);
+    }
+  }
+
+  _updateProximity(t) {
+    const ex = this.controls.target.x, ez = this.controls.target.z;
+    let best = null, bestDist = Infinity;
+
+    for (const s of this.santas) {
+      if (!s.visible || s.vanishing || this.revealedIds.has(s.participantId)) continue;
+      const d = Math.hypot(s.x - ex, s.z - ez);
+      if (d < 4.6 && d < bestDist) {
+        bestDist = d;
+        best = { kind: "gift", santa: s, x: s.x, y: (s.y || 0) + 0.12, z: s.z, r: s.size * 1.15, label: `🎁 Gift Box #${String(s.santaIndex).padStart(2, "0")}`, hint: "Press [E] or Tap to Open" };
+      }
+    }
+    if (!best) {
+      for (const p of this.proxies) {
+        const range = p.userData.id === "lake" ? 13 : 8.5;
+        const d = Math.hypot(p.position.x - ex, p.position.z - ez);
+        if (d < range && d < bestDist) {
+          bestDist = d;
+          best = { kind: "prop", prop: p, x: p.position.x, y: 0.18, z: p.position.z, r: 2.2, label: p.userData.label, hint: "Press [E] or Tap to Interact" };
+        }
+      }
+    }
+
+    this.nearestTarget = best;
+    if (best) {
+      this.proxRing.visible = true;
+      this.proxRing.position.set(best.x, best.y, best.z);
+      const pulse = best.r * (1 + Math.sin(t * 5) * 0.08);
+      this.proxRing.scale.setScalar(pulse);
+      this.proxRing.material.color.set(best.kind === "gift" ? "#ffd875" : "#7ef0ff");
+    } else {
+      this.proxRing.visible = false;
+    }
+
+    const key = best ? `${best.kind}:${best.label}` : "";
+    if (key !== this._lastProxKey) {
+      this._lastProxKey = key;
+      this.onProximityChange(best ? { label: best.label, hint: best.hint } : null);
+    }
+  }
+
   update(dt) {
     this.time += dt;
     const t = this.time, T = this.timers;
@@ -779,8 +961,9 @@ class WorldEngine {
       this.controls.target.lerp(this.flight.target, k);
       if (this.camera.position.distanceTo(this.flight.pos) < 0.05) this.flight = null;
     }
+    this._updateMovement(dt);
     const tg = this.controls.target;
-    tg.set(THREE.MathUtils.clamp(tg.x, -18, 18), THREE.MathUtils.clamp(tg.y, 0.5, 16), THREE.MathUtils.clamp(tg.z, -28, 12));
+    tg.set(THREE.MathUtils.clamp(tg.x, -36, 36), THREE.MathUtils.clamp(tg.y, 0.5, 16), THREE.MathUtils.clamp(tg.z, -24, 24));
     this.controls.update();
 
     const hovered = this.pointer ? this._pickSanta(this.pointer.x, this.pointer.y) : null;
@@ -789,6 +972,7 @@ class WorldEngine {
     this.canvas.style.cursor = hovered || prop ? "pointer" : "grab";
 
     this._walk(dt);
+    this._updateProximity(t);
     const o = (this.dummy ||= new THREE.Object3D());
     const set = (mesh, i, x, y, z, sx, sz, yaw = 0) => {
       o.position.set(x, y, z); o.rotation.set(0, yaw, 0); o.scale.set(sx, 1, sz); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
@@ -797,18 +981,21 @@ class WorldEngine {
     const color = new THREE.Color();
     this.santas.forEach((s, i) => {
       const sy = s.y || 0;
-      this.actors.pose(i, s, t);
+      const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex;
+      const near = this.nearestTarget?.santa === s;
+      this.giftBoxes.pose(i, s, t, hot || found, near);
       const size = s.visible * s.size * (s.vanishing ? s.vanishTimer / 1.1 : 1);
       set(this.contact, i, s.x, sy + 0.045, s.z, size * 1.25, size * 1.05);
-      const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex;
-      if (s.visible && !s.vanishing && (hot || found || this.revealedIds.has(s.participantId))) {
-        const r = s.size * (hot || found ? 2.5 + Math.sin(t * 5) * 0.14 : 1.5);
+      if (s.visible && !s.vanishing && (hot || found || near || this.revealedIds.has(s.participantId))) {
+        const r = s.size * (hot || found || near ? 2.5 + Math.sin(t * 5) * 0.14 : 1.5);
         set(this.rings, rings, s.x, sy + 0.075, s.z, r, r, t * 1.2);
-        this.rings.setColorAt(rings++, color.set(found ? "#78ecff" : hot ? "#ffd875" : "#4fbf8a").multiplyScalar(hot || found ? 2.2 : 0.85));
-        if ((hot || found) && Math.random() < dt * 16) this.fx.emit(V(s.x + rand(-0.7, 0.7), sy + 0.15, s.z + rand(-0.7, 0.7)), V(0, rand(0.7, 1.6), 0), "#ffd875", 0.14, 0.85);
+        this.rings.setColorAt(rings++, color.set(found || near ? "#78ecff" : hot ? "#ffd875" : "#4fbf8a").multiplyScalar(hot || found || near ? 2.2 : 0.85));
+        if ((hot || found || near) && Math.random() < dt * 16) this.fx.emit(V(s.x + rand(-0.7, 0.7), sy + 0.15, s.z + rand(-0.7, 0.7)), V(0, rand(0.7, 1.6), 0), "#ffd875", 0.14, 0.85);
       }
     });
-    this.actors.commit(this.santas.length);
+    this.giftBoxes.commit(this.santas.length);
+    this.ambientSantas.forEach((s, i) => this.actors.pose(i, s, t));
+    this.actors.commit(this.ambientSantas.length);
     this.contact.count = this.santas.length;
     this.rings.count = rings;
     this.printList = this.printList.filter((p) => (p.life -= dt) > 0);
@@ -817,7 +1004,7 @@ class WorldEngine {
     for (const m of [this.contact, this.rings, this.prints]) m.instanceMatrix.needsUpdate = true;
     if (this.rings.instanceColor) this.rings.instanceColor.needsUpdate = true;
 
-    // Futuristic Citadel & Crystal animation
+    // Grand Christmas Tree & Celestial Crown animation
     const surge = T.tree > 0 ? 1 + Math.abs(Math.sin(t * 9)) * 0.8 : 1;
     this.citadel.crystal.rotation.y = t * 0.45;
     this.citadel.innerCrystal.rotation.y = -t * 0.75;
@@ -825,7 +1012,7 @@ class WorldEngine {
     this.city.update(t);
     this.land.update(t, dt);
     this.nameBoard?.update(t);
-    this.citadel.crystalGroup.position.y = 11.4 + Math.sin(t * 1.4) * 0.3;
+    this.citadel.crystalGroup.position.y = 12.3 + Math.sin(t * 1.4) * 0.18;
     this.citadel.ring1.rotation.y += dt * 0.75 * surge;
     this.citadel.ring1.rotation.x += dt * 0.3;
     this.citadel.ring2.rotation.y -= dt * 0.55 * surge;
@@ -905,8 +1092,8 @@ class WorldEngine {
       const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex, done = this.revealedIds.has(s.participantId);
       if (!hot && !found && !(done && this.showNameTags)) continue;
       const person = this.participantMap.get(s.participantId);
-      const text = done && person && (this.showNameTags || hot) ? `✓ ${person.name}` : `Santa #${String(s.santaIndex).padStart(2, "0")}`;
-      show(text, V(s.x, (s.y || 0) + 1.95 * s.size, s.z), done ? "done" : hot || found ? "hot" : "");
+      const text = done && person && (this.showNameTags || hot) ? `✓ ${person.name}` : `🎁 Gift #${String(s.santaIndex).padStart(2, "0")}`;
+      show(text, V(s.x, (s.y || 0) + 1.55 * s.size, s.z), done ? "done" : hot || found ? "hot" : "");
     }
     if (prop) show(prop.userData.label, V(prop.position.x, prop.position.y + 2, prop.position.z), "prop");
     for (let i = n; i < this.tags.length; i++) this.tags[i].style.display = "none";

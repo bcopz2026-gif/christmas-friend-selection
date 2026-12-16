@@ -228,3 +228,145 @@ export function createSantaMeshes(scene) {
   }
   return { pose, commit };
 }
+
+/**
+ * Instanced Glowing 3D Christmas Gift Boxes for Christmas Friendship Plaza
+ * Supports hover/proximity pulse and a hinged-lid opening animation with light beam.
+ */
+export function createGiftBoxMeshes(scene) {
+  const wrapPalette = ["#d62828", "#1b7a46", "#1d5ec4", "#9b2266", "#d98a1c"];
+  const wrapMat = new THREE.MeshStandardMaterial({
+    color: "#ffffff",
+    roughness: 0.34,
+    metalness: 0.12,
+    envMapIntensity: 1.2
+  });
+  const ribbonMat = new THREE.MeshStandardMaterial({
+    color: "#ffd670",
+    roughness: 0.16,
+    metalness: 0.88,
+    emissive: new THREE.Color("#6b460a"),
+    emissiveIntensity: 0.25,
+    envMapIntensity: 2.0
+  });
+  const glowMat = new THREE.MeshBasicMaterial({ color: "#fff3b8", transparent: true, opacity: 0.92 });
+
+  // Box base geometry (centered XZ, resting on y = 0..0.72)
+  const baseGeo = box(0.84, 0.72, 0.84);
+  baseGeo.translate(0, 0.36, 0);
+
+  // Gold ribbon cross bands + side corner trim around base
+  const ribParts = [
+    paint(box(0.87, 0.73, 0.14), "#ffd670", [0, 0.365, 0]),
+    paint(box(0.14, 0.73, 0.87), "#ffd670", [0, 0.365, 0])
+  ];
+  const baseRibGeo = mergeGeometries(ribParts);
+
+  // Hinged lid group geometry pivoted around back edge (z = -0.45, y = 0.72) so rotation.x opens cleanly!
+  const lidParts = [
+    paint(box(0.92, 0.16, 0.92), "#ffffff", [0, 0.08, 0.45])
+  ];
+  const lidGeo = mergeGeometries(lidParts);
+
+  const lidRibParts = [
+    paint(box(0.95, 0.175, 0.15), "#ffd670", [0, 0.082, 0.45]),
+    paint(box(0.15, 0.175, 0.95), "#ffd670", [0, 0.082, 0.45]),
+    paint(ring(0.14, 0.036, 14), "#ffe596", [-0.11, 0.22, 0.45], [1, 1, 1], [0.35, 0.4, 0.45]),
+    paint(ring(0.14, 0.036, 14), "#ffe596", [0.11, 0.22, 0.45], [1, 1, 1], [0.35, -0.4, -0.45]),
+    paint(ring(0.12, 0.032, 12), "#ffe596", [0, 0.22, 0.34], [1, 1, 1], [-0.4, 0, 0]),
+    paint(ring(0.12, 0.032, 12), "#ffe596", [0, 0.22, 0.56], [1, 1, 1], [0.4, 0, 0]),
+    paint(ball(0.065, 10), "#fff3bd", [0, 0.21, 0.45])
+  ];
+  const lidRibGeo = mergeGeometries(lidRibParts);
+
+  // Magical inner light core & upward opening beam
+  const coreGeo = new THREE.CylinderGeometry(0.18, 0.34, 1.4, 12);
+  coreGeo.translate(0, 0.7, 0);
+
+  const baseMesh = new THREE.InstancedMesh(baseGeo, wrapMat, MAX);
+  const baseRibMesh = new THREE.InstancedMesh(baseRibGeo, ribbonMat, MAX);
+  const lidMesh = new THREE.InstancedMesh(lidGeo, wrapMat, MAX);
+  const lidRibMesh = new THREE.InstancedMesh(lidRibGeo, ribbonMat, MAX);
+  const coreMesh = new THREE.InstancedMesh(coreGeo, glowMat, MAX);
+
+  baseMesh.castShadow = true;
+  baseMesh.receiveShadow = true;
+  lidMesh.castShadow = true;
+  for (const m of [baseMesh, baseRibMesh, lidMesh, lidRibMesh, coreMesh]) {
+    m.frustumCulled = false;
+    scene.add(m);
+  }
+
+  const dummy = new THREE.Object3D();
+  const lidPivot = new THREE.Object3D();
+  const beamDummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  let coloredCount = -1;
+
+  function ensureColors(count) {
+    if (coloredCount === count) return;
+    coloredCount = count;
+    for (let i = 0; i < count; i++) {
+      col.set(wrapPalette[i % wrapPalette.length]);
+      baseMesh.setColorAt(i, col);
+      lidMesh.setColorAt(i, col.clone().offsetHSL(0, 0, 0.06));
+    }
+    if (baseMesh.instanceColor) baseMesh.instanceColor.needsUpdate = true;
+    if (lidMesh.instanceColor) lidMesh.instanceColor.needsUpdate = true;
+  }
+
+  function pose(i, s, t, hot = false, near = false) {
+    const open = s.vanishing ? 1 - s.vanishTimer / 1.1 : 0;
+    const bounce = s.jumpTimer > 0 ? Math.abs(Math.sin(s.jumpTimer * Math.PI * 3)) * 0.32 : 0;
+    const hoverFloat = hot || near ? 0.14 + Math.sin(t * 4.5 + i) * 0.06 : Math.sin(t * 2.0 + i * 0.7) * 0.03;
+    let sc = s.size * s.visible;
+    if (s.vanishing) {
+      sc *= open < 0.72 ? 1 + open * 0.25 : Math.max(0.01, 1.18 * (1 - (open - 0.72) / 0.28));
+    }
+
+    const baseY = (s.y || 0) + bounce + hoverFloat + open * 0.45;
+    const yaw = (s.yaw || 0) + (hot ? Math.sin(t * 3) * 0.15 : 0) + open * 3.8;
+
+    dummy.position.set(s.x, baseY, s.z);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.scale.setScalar(sc);
+    dummy.updateMatrix();
+
+    baseMesh.setMatrixAt(i, dummy.matrix);
+    baseRibMesh.setMatrixAt(i, dummy.matrix);
+
+    // Articulate lid hinge around back top edge (z = -0.45, y = 0.72 in box local space)
+    const lidAngle = s.vanishing
+      ? -Math.min(1, open * 2.1) * 2.05
+      : hot || near
+        ? -Math.abs(Math.sin(t * 5.0)) * 0.22
+        : 0;
+    lidPivot.position.set(0, 0.72, -0.45);
+    lidPivot.rotation.set(lidAngle, 0, 0);
+    lidPivot.scale.setScalar(1);
+    lidPivot.updateMatrix();
+    lidPivot.matrixWorld.multiplyMatrices(dummy.matrix, lidPivot.matrix);
+
+    lidMesh.setMatrixAt(i, lidPivot.matrixWorld);
+    lidRibMesh.setMatrixAt(i, lidPivot.matrixWorld);
+
+    // Inner glowing light pillar bursts upward when lid opens
+    const beamH = s.vanishing ? Math.max(0.05, Math.sin(Math.min(1, open * 1.4) * Math.PI) * 2.4) : hot || near ? 0.35 : 0.001;
+    beamDummy.position.set(0, 0.35, 0);
+    beamDummy.rotation.set(0, 0, 0);
+    beamDummy.scale.set(s.vanishing ? 0.9 + open * 0.8 : 0.7, beamH, s.vanishing ? 0.9 + open * 0.8 : 0.7);
+    beamDummy.updateMatrix();
+    beamDummy.matrixWorld.multiplyMatrices(dummy.matrix, beamDummy.matrix);
+    coreMesh.setMatrixAt(i, beamDummy.matrixWorld);
+  }
+
+  function commit(count) {
+    ensureColors(count);
+    for (const m of [baseMesh, baseRibMesh, lidMesh, lidRibMesh, coreMesh]) {
+      m.count = count;
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  return { pose, commit };
+}

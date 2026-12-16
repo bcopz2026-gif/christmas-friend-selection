@@ -784,12 +784,35 @@ export function createChristmasCity(scene) {
   animated.clockTower = tower;
 
   const workshop = buildTownhouse({
-    w: 4.8, h: 4.4, d: 4.0,
-    wallCol: "#ebd5b8", roofCol: "#9b2226", trimCol: "#4f2d1c", awningCol: "#1f7a4c",
+    w: 5.2, h: 4.8, d: 4.2,
+    wallCol: "#eed3b3", roofCol: "#a81d25", trimCol: "#4f2d1c", awningCol: "#1f7a4c",
     signLabel: "SANTA WORKSHOP"
   });
   workshop.group.position.set(20.2, 0, -21.0);
   workshop.group.rotation.y = -0.55;
+  // Add candy-cane workshop pillars & rotating golden toy-maker cogwheel on gable
+  const wsPillars = [], wsGearGold = [];
+  for (const sx of [-1.45, 1.45]) {
+    wsPillars.push(
+      paint(tube(0.18, 0.2, 2.2, 10), "#d62828", [sx, 1.1, 2.22]),
+      paint(tube(0.195, 0.195, 0.36, 10), "#fff7ee", [sx, 0.6, 2.22]),
+      paint(tube(0.195, 0.195, 0.36, 10), "#fff7ee", [sx, 1.4, 2.22])
+    );
+  }
+  flushParts(workshop.group, [[softMat, wsPillars]]);
+  const gearWheel = new THREE.Group();
+  gearWheel.position.set(0, 5.2, 2.15);
+  wsGearGold.push(paint(ring(0.7, 0.12, 16), "#f2cb79", [0, 0, 0]));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    wsGearGold.push(paint(box(0.18, 0.28, 0.12), "#f2cb79", [Math.cos(a) * 0.78, Math.sin(a) * 0.78, 0], [1, 1, 1], [0, 0, a]));
+  }
+  wsGearGold.push(paint(ball(0.24, 10), "#ffe28a", [0, 0, 0.05]));
+  flushParts(gearWheel, [[shinyMat, wsGearGold]], false);
+  workshop.group.add(gearWheel);
+  halo(workshop.group, "#ffd27a", 5.5, 0, 2.6, 2.4, 0.45);
+  animated.workshopGear = gearWheel;
+
   group.add(workshop.group);
   if (workshop.chimneyTop) {
     chimneys.push(workshop.chimneyTop.clone().applyAxisAngle(V(0, 1, 0), -0.55).add(V(20.2, 0, -21.0)));
@@ -1086,6 +1109,9 @@ export function createChristmasCity(scene) {
       }
       if (animated.windmill) {
         animated.windmill.blades.rotation.z = -t * 0.95;
+      }
+      if (animated.workshopGear) {
+        animated.workshopGear.rotation.z = t * 0.65;
       }
       canopyBulbs.forEach((_, idx) => {
         const pulse = 1.1 + 0.75 * Math.sin(t * 4.5 - idx * 0.7);

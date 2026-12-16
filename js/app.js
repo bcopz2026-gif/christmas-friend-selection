@@ -122,6 +122,9 @@
   }
 
   // Initialize World Engine
+  const proximityPrompt = document.getElementById("proximityPrompt");
+  const proxLabel = document.getElementById("proxLabel");
+  const proxHint = document.getElementById("proxHint");
   let lastHoveredId = null;
   const world = new window.ChristmasWorld.WorldEngine(canvas, {
     onHoverSanta: (santa) => {
@@ -135,10 +138,26 @@
     onSelectSanta: (santa) => {
       openRevealForSanta(santa);
     },
+    onProximityChange: (info) => {
+      if (!proximityPrompt) return;
+      if (info) {
+        proxLabel.textContent = info.label;
+        proxHint.textContent = info.hint;
+        proximityPrompt.classList.remove("hidden");
+      } else {
+        proximityPrompt.classList.add("hidden");
+      }
+    },
     onPropInteract: (propId) => {
       if (propId === "citadel") {
         window.FestiveAudio.playTreeSparkle();
-        showToast("💎 The Crystal Citadel resonates with celestial light!");
+        showToast("🎄 The Grand Christmas Tree illuminates Friendship Plaza!");
+      } else if (propId === "workshop") {
+        window.FestiveAudio.playChurchBells();
+        showToast("🎅 Santa's Workshop is bustling with festive magic!");
+      } else if (propId === "lake") {
+        window.FestiveAudio.playTreeSparkle();
+        showToast("❄️ Starlight shimmers across the Frozen Crystal Lake!");
       } else if (propId === "pavilion") {
         window.FestiveAudio.playChurchBells();
         showToast("🏛 Welcome to the BCOPZ Santa Town Pavilion!");
@@ -237,9 +256,9 @@
     img.src = getPhotoUrl(person);
 
     document.getElementById("revealBatch").textContent =
-      `${cfg.batchName || "BCOPZ"} • ${cfg.course || "B.Com Banking & Insurance"}`;
+      `${cfg.batchName || "BCOPZ"} • Christmas Friendship Plaza`;
     document.getElementById("revealSantaNo").textContent =
-      `Santa #${String(santa.santaIndex).padStart(2, "0")} of ${participants.length}`;
+      `🎁 Gift Box #${String(santa.santaIndex).padStart(2, "0")} of ${participants.length}`;
     document.getElementById("revealName").textContent = person.name;
     document.getElementById("revealSubtitle").textContent =
       person.subtitle || "B.Com Banking & Insurance • BCOPZ";
@@ -337,6 +356,27 @@
       showToast(sfxOn ? "Sound effects enabled" : "Sound effects muted");
     });
   }
+
+  if (proximityPrompt) {
+    proximityPrompt.addEventListener("click", () => world.interactNearest());
+  }
+
+  document.querySelectorAll(".touch-pad-btn").forEach((btn) => {
+    const [dx, dz] = (btn.dataset.move || "0,0").split(",").map(Number);
+    const startMove = (e) => {
+      e.preventDefault();
+      btn.classList.add("active");
+      world.setMoveInput(dx, dz);
+    };
+    const stopMove = () => {
+      btn.classList.remove("active");
+      world.setMoveInput(0, 0);
+    };
+    btn.addEventListener("pointerdown", startMove);
+    btn.addEventListener("pointerup", stopMove);
+    btn.addEventListener("pointercancel", stopMove);
+    btn.addEventListener("pointerleave", stopMove);
+  });
 
   document.querySelectorAll(".landmark-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -453,7 +493,7 @@
       const displayLabel = isRevealed ? p.name : `Mystery Santa #${santa.santaIndex}`;
 
       if (q) {
-        const matchSanta = `santa #${santa.santaIndex}`.includes(q) || String(santa.santaIndex) === q;
+        const matchSanta = `santa #${santa.santaIndex}`.includes(q) || `gift #${santa.santaIndex}`.includes(q) || `gift box #${santa.santaIndex}`.includes(q) || String(santa.santaIndex) === q;
         const matchName = isRevealed && p.name.toLowerCase().includes(q);
         if (!matchSanta && !matchName) return;
       }

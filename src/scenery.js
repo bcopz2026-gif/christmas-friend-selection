@@ -495,39 +495,78 @@ export function citadel() {
     goldRib.rotation.y = s * 0.38;
   }
 
-  // Multi-Layered Celestial Diamond Crystal + Orbiting Shards + Jeweled Astrolabe Rings
+  // Towering Centerpiece Grand Snow-Dusted Christmas Tree inside the Ceremonial Terrace
+  const tz = -1.6;
+  const pineMain = shared("grandPine", () => std("#135c36", { roughness: 0.72 }));
+  const pineDeep = shared("grandPineDeep", () => std("#0d4628", { roughness: 0.75 }));
+  const trunkMat = shared("grandTrunk", () => std("#5d3820", { roughness: 0.85 }));
+  const snowCap = shared("grandSnow", () => std("#eff6ff", { roughness: 0.44 }));
+  const redOrn = shared("grandRedOrn", () => std("#e02b3c", { roughness: 0.22, metalness: 0.28, envMapIntensity: 1.6 }));
+  const cyanOrn = shared("grandCyanOrn", () => std("#64ddff", { roughness: 0.18, metalness: 0.35, envMapIntensity: 1.8 }));
+
+  add(g, tube(0.48, 0.72, 2.2, 12), trunkMat, 0, 2.0, tz);
+  const tiers = [
+    [3.55, 2.8, 3.2],
+    [3.05, 2.55, 4.6],
+    [2.52, 2.35, 6.0],
+    [2.0, 2.1, 7.3],
+    [1.5, 1.85, 8.5],
+    [1.05, 1.55, 9.6],
+    [0.62, 1.25, 10.6]
+  ];
+  tiers.forEach(([rad, h, y], idx) => {
+    add(g, cone(rad, h, 18), idx % 2 ? pineMain : pineDeep, 0, y, tz);
+    add(g, cone(rad * 0.94, h * 0.38, 18), snowCap, 0, y + h * 0.34, tz, false);
+    const ringLights = Math.max(8, Math.round(rad * 6));
+    for (let j = 0; j < ringLights; j++) {
+      const a = (j / ringLights) * Math.PI * 2 + idx * 0.45;
+      const lr = rad * 0.94;
+      const ly = y - h * 0.44 + Math.sin(j * 1.4) * 0.1;
+      const lx = Math.cos(a) * lr;
+      const lz = tz + Math.sin(a) * lr;
+      if (j % 3 === 0) add(g, ball(0.14, 8), j % 6 === 0 ? redOrn : cyanOrn, lx, ly - 0.08, lz, false);
+      else add(g, ball(0.085, 8), j % 2 ? goldGlow : cyanLight, lx, ly, lz, false);
+    }
+  });
+  // Gift boxes clustered neatly around the Grand Tree pedestal
+  const giftCols = ["#d62828", "#1f7a4c", "#2b5b84", "#b5179e", "#e09f3e"];
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.25;
+    const gr = 2.6 + (i % 2) * 0.65;
+    const gx = Math.cos(a) * gr, gz = tz + Math.sin(a) * gr;
+    const gw = 0.56 + (i % 3) * 0.12, gh = 0.46 + (i % 2) * 0.14;
+    add(g, box(gw, gh, gw), std(giftCols[i % giftCols.length], { roughness: 0.42 }), gx, 1.0 + gh / 2, gz).rotation.y = a;
+    add(g, box(gw * 1.04, gh * 0.18, gw * 1.04), goldMat, gx, 1.0 + gh * 0.88, gz, false).rotation.y = a;
+  }
+
+  // Multi-Layered Celestial Star & Crystal Topper + Astrolabe Rings crowning the Grand Tree
   const crystalGroup = new THREE.Group();
-  crystalGroup.position.set(0, 11.4, -0.7);
+  crystalGroup.position.set(0, 12.3, tz);
   g.add(crystalGroup);
 
-  // Inner bright core
-  const innerCrystal = add(crystalGroup, new THREE.OctahedronGeometry(1.35, 0), light("#dff8ff", 2.2), 0, 0, 0, false);
-  innerCrystal.scale.set(0.9, 1.35, 0.9);
-  // Outer faceted sapphire diamond shell with iridescence & clearcoat
+  const innerCrystal = add(crystalGroup, new THREE.OctahedronGeometry(0.95, 0), light("#ffeaa2", 2.4), 0, 0, 0, false);
+  innerCrystal.scale.set(1.0, 1.35, 0.55);
   const outerMat = new THREE.MeshPhysicalMaterial({
-    color: "#7ae0ff",
-    emissive: "#1c7dff",
-    emissiveIntensity: 0.75,
-    roughness: 0.04,
-    metalness: 0.12,
+    color: "#ffd97d",
+    emissive: "#c88218",
+    emissiveIntensity: 0.7,
+    roughness: 0.08,
+    metalness: 0.5,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    iridescence: 0.65,
-    iridescenceIOR: 1.45,
-    envMapIntensity: 2.3,
+    clearcoatRoughness: 0.04,
+    envMapIntensity: 2.2,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.86,
     flatShading: true
   });
-  const crystal = add(crystalGroup, new THREE.OctahedronGeometry(2.28, 0), outerMat, 0, 0, 0, false);
-  crystal.scale.set(0.95, 1.34, 0.95);
-  // Orbiting mini crystal shards
+  const crystal = add(crystalGroup, new THREE.OctahedronGeometry(1.45, 0), outerMat, 0, 0, 0, false);
+  crystal.scale.set(1.05, 1.35, 0.65);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    const shard = add(crystalGroup, new THREE.OctahedronGeometry(0.28, 0), light("#aeeeff", 2.0), Math.cos(a) * 2.75, Math.sin(a * 2) * 0.9, Math.sin(a) * 2.75, false);
-    shard.scale.set(0.7, 1.6, 0.7);
+    const shard = add(crystalGroup, new THREE.OctahedronGeometry(0.24, 0), light(i % 2 ? "#ffe89e" : "#9cecff", 2.0), Math.cos(a) * 2.15, Math.sin(a * 2) * 0.65, Math.sin(a) * 2.15, false);
+    shard.scale.set(0.7, 1.5, 0.7);
   }
-  const crystalHalo = halo(crystalGroup, "#8ce6ff", 12.5, 0, 0, 0, 0.88);
+  const crystalHalo = halo(crystalGroup, "#ffe28e", 11.5, 0, 0, 0, 0.85);
 
   const makeAstrolabeRing = (rad, tubeR, rx, ry, rz) => {
     const rg = new THREE.Group();
@@ -541,16 +580,15 @@ export function citadel() {
     crystalGroup.add(rg);
     return rg;
   };
-  const ring1 = makeAstrolabeRing(3.7, 0.16, 0.65, 0.2, 0.35);
-  const ring2 = makeAstrolabeRing(4.55, 0.13, -0.55, 0.4, -0.45);
-  // Inner filigree diamond collar around the crystal
-  add(crystalGroup, new THREE.TorusGeometry(2.45, 0.055, 10, 48), goldMat, 0, 0, 0, false).rotation.x = Math.PI / 2;
+  const ring1 = makeAstrolabeRing(2.95, 0.13, 0.65, 0.2, 0.35);
+  const ring2 = makeAstrolabeRing(3.65, 0.11, -0.55, 0.4, -0.45);
+  add(crystalGroup, new THREE.TorusGeometry(1.9, 0.045, 10, 48), goldMat, 0, 0, 0, false).rotation.x = Math.PI / 2;
 
-  const beam = add(g, tube(0.14, 0.38, 38, 12), new THREE.MeshBasicMaterial({ color: "#ffe2a6", transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 23, -0.7, false);
-  const lamp = new THREE.PointLight("#82dcff", 50, 30, 1.5);
-  lamp.position.set(0, 6.5, 2.8);
+  const beam = add(g, tube(0.14, 0.38, 36, 12), new THREE.MeshBasicMaterial({ color: "#ffe2a6", transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 23, tz, false);
+  const lamp = new THREE.PointLight("#ffd68a", 46, 28, 1.5);
+  lamp.position.set(0, 7.2, 2.2);
   g.add(lamp);
-  pool(g, "#72d6ff", 18, 14, 0, 2.8, 0.42);
+  pool(g, "#ffd47e", 18, 14, 0, 2.4, 0.36);
 
   return { group: g, crystal, innerCrystal, crystalGroup, crystalHalo, ring1, ring2, fountainJet, ripple1, ripple2, beam, lamp };
 }
@@ -1058,4 +1096,116 @@ export function nameBoard(brand = "BCOPZ") {
       }
     }
   };
+}
+
+/**
+ * Glowing Winter Full Moon with Crater Detail & Silver Lunar Halo
+ */
+export function fullMoon() {
+  const g = new THREE.Group();
+  const moonTex = canvasTexture(256, 256, (c, W, H) => {
+    const gr = c.createRadialGradient(W * 0.42, H * 0.38, 12, W / 2, H / 2, W * 0.5);
+    gr.addColorStop(0, "#fffef6");
+    gr.addColorStop(0.65, "#f0f5ff");
+    gr.addColorStop(1, "#c7daf7");
+    c.fillStyle = gr;
+    c.fillRect(0, 0, W, H);
+    seed = 51;
+    for (let i = 0; i < 24; i++) {
+      c.fillStyle = `rgba(145, 172, 214, ${rnd(0.08, 0.2)})`;
+      c.beginPath();
+      c.arc(rnd(26, W - 26), rnd(26, H - 26), rnd(6, 22), 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+  const m = add(g, new THREE.SphereGeometry(5.6, 28, 22), new THREE.MeshBasicMaterial({ map: moonTex, fog: false }), 0, 0, 0, false);
+  m.renderOrder = -1;
+  halo(g, "#d8ecff", 34, 0, 0, 0, 0.62);
+  g.position.set(-42, 37, -124);
+  return g;
+}
+
+/**
+ * Scenic Shimmering Frozen Lakes, Wooden Dock Piers, Snowbanks & Pine Groves
+ */
+export function frozenLakes() {
+  const g = new THREE.Group();
+  const iceTex = canvasTexture(512, 512, (c, W, H) => {
+    const gr = c.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * 0.48);
+    gr.addColorStop(0, "#8ed8f8");
+    gr.addColorStop(0.55, "#59aee6");
+    gr.addColorStop(0.88, "#84c4ec");
+    gr.addColorStop(1, "#dbeeff");
+    c.fillStyle = gr;
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = "rgba(240, 250, 255, 0.45)";
+    c.lineWidth = 2;
+    seed = 83;
+    for (let i = 0; i < 22; i++) {
+      c.beginPath();
+      const x = rnd(40, W - 40), y = rnd(40, H - 40);
+      c.moveTo(x, y);
+      c.lineTo(x + rnd(-90, 90), y + rnd(-90, 90));
+      c.stroke();
+    }
+  });
+  const iceMat = new THREE.MeshStandardMaterial({
+    map: iceTex,
+    roughness: 0.08,
+    metalness: 0.45,
+    envMapIntensity: 2.2
+  });
+  const snowBank = shared("lakeSnow", () => std("#eaf3ff", { roughness: 0.55 }));
+  const pineLeaf = shared("lakePine", () => std("#135232", { roughness: 0.72 }));
+  const pineTrunk = shared("lakeTrunk", () => std("#56341e", { roughness: 0.86 }));
+  const wood = shared("lakeDock", () => std("#784828", { roughness: 0.72 }));
+  const lanternGlow = light("#ffe394", 2.4);
+
+  const lakeSpecs = [
+    { x: -34.5, z: -1.5, rx: 12.5, rz: 16.5, dockDir: 1 },
+    { x: 34.5, z: 1.5, rx: 12.5, rz: 16.5, dockDir: -1 }
+  ];
+
+  for (const lk of lakeSpecs) {
+    const sub = new THREE.Group();
+    sub.position.set(lk.x, -0.14, lk.z);
+
+    // Glazed frozen ice surface
+    const ice = add(sub, new THREE.CircleGeometry(1, 48), iceMat, 0, 0.04, 0, false);
+    ice.rotation.x = -Math.PI / 2;
+    ice.scale.set(lk.rx, lk.rz, 1);
+
+    // Snowbank shore boulders + snow-topped evergreen pines circling the outer shore
+    seed = Math.round(Math.abs(lk.x) * 19);
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const sx = Math.cos(a) * (lk.rx + rnd(-0.2, 0.9));
+      const sz = Math.sin(a) * (lk.rz + rnd(-0.2, 0.9));
+      add(sub, ball(rnd(0.9, 1.7), 10), snowBank, sx, 0.05, sz, false).scale.set(1.4, 0.35, 1.2);
+      // Place pine trees along outer shore facing away from main plaza
+      if (Math.cos(a) * lk.dockDir < 0.35 && i % 2 === 0) {
+        const px = Math.cos(a) * (lk.rx + rnd(1.8, 3.6));
+        const pz = Math.sin(a) * (lk.rz + rnd(1.8, 3.6));
+        const h = rnd(2.8, 4.4);
+        add(sub, tube(0.16, 0.24, 1.2, 8), pineTrunk, px, 0.55, pz, false);
+        add(sub, cone(h * 0.36, h * 0.72, 10), pineLeaf, px, 1.2 + h * 0.25, pz, false);
+        add(sub, cone(h * 0.28, h * 0.52, 10), pineLeaf, px, 1.6 + h * 0.48, pz, false);
+        add(sub, cone(h * 0.24, h * 0.28, 10), snowBank, px, 1.78 + h * 0.56, pz, false);
+      }
+    }
+
+    // Wooden dock pier extending onto the frozen lake + warm glowing pier lantern
+    const dx = lk.dockDir * (lk.rx - 1.8);
+    add(sub, box(4.2, 0.14, 1.7), wood, dx, 0.18, 0, false);
+    for (const pz of [-0.68, 0.68]) {
+      add(sub, tube(0.1, 0.12, 0.65, 8), wood, dx - lk.dockDir * 1.8, 0.32, pz, false);
+    }
+    const lanX = dx - lk.dockDir * 1.7;
+    add(sub, tube(0.06, 0.08, 1.15, 8), wood, lanX, 0.75, 0.72, false);
+    add(sub, ball(0.12, 8), lanternGlow, lanX, 1.38, 0.72, false);
+    halo(sub, "#ffd678", 1.8, lanX, 1.38, 0.72, 0.52);
+
+    g.add(sub);
+  }
+  return g;
 }
