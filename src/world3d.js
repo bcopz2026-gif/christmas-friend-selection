@@ -1,7 +1,6 @@
 // Real-time Futuristic Celestial Sky-Citadel 3D village. Same public API as WorldEngine so app.js keeps working.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { Reflector } from "three/addons/objects/Reflector.js";
 import { createSantaMeshes, MAX } from "./santas.js";
 import * as S from "./scenery.js";
 import { createDetails } from "./details.js";
@@ -16,6 +15,9 @@ const THEMES = {
 };
 const rand = (a, b) => a + Math.random() * (b - a);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const _pColCache = new Map();
+const _pCol = (c) => _pColCache.get(c) || _pColCache.set(c, new THREE.Color(c)).get(c);
 
 class Particles {
   constructor(scene, max, blending) {
@@ -35,7 +37,11 @@ class Particles {
     scene.add(this.points);
   }
   emit(p, v, color, size, life, gravity = 0, grow = 0) {
-    Object.assign(this.items[(this.next = (this.next + 1) % this.max)], { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, c: new THREE.Color(color), size, life, max: life, gravity, grow });
+    const it = this.items[(this.next = (this.next + 1) % this.max)];
+    it.x = p.x; it.y = p.y; it.z = p.z;
+    it.vx = v.x; it.vy = v.y; it.vz = v.z;
+    it.c = _pCol(color);
+    it.size = size; it.life = life; it.max = life; it.gravity = gravity; it.grow = grow;
   }
   burst(at, color, count, speed, size, life, gravity = 2) {
     for (let i = 0; i < count; i++) {
@@ -109,16 +115,21 @@ class WorldEngine {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = !(this.lowEnd && this.mobile);
-    this.renderer.shadowMap.type = this.mobile || this.lowEnd ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    this.renderer.shadowMap.autoUpdate = !(this.mobile || this.lowEnd);
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this._shadowFrame = 2;
     this._tmpA = new THREE.Vector3();
     this._tmpB = new THREE.Vector3();
+    this._tmpC = new THREE.Vector3();
     this._tmpFwd = new THREE.Vector3();
     this._tmpRight = new THREE.Vector3();
     this._tmpV2 = new THREE.Vector2();
+    this._tmpColor = new THREE.Color();
+    this._tmpPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this._upAxis = new THREE.Vector3(0, 1, 0);
     this._lastPropCheck = 0;
+    this._lastSantaCheck = 0;
+    this._lastCursor = "";
     this._hoveredProp = null;
     this._pointerDirty = false;
 
@@ -212,18 +223,6 @@ class WorldEngine {
     scene.add(this.hemi, this.sun, rim, fill);
 
     const floor = (this.floor = S.ground());
-    if (!this.mobile) {
-      this.reflector = new Reflector(new THREE.CircleGeometry(30.4, 72), {
-        clipBias: 0.003,
-        textureWidth: 768,
-        textureHeight: 768,
-        color: 0x3f5280,
-        multisample: 0
-      });
-      this.reflector.rotation.x = -Math.PI / 2;
-      this.reflector.position.set(0, -0.02, 2);
-      scene.add(this.reflector);
-    }
     scene.add(this.floor.group, S.mountains());
     this.moon = S.fullMoon();
     this.lakes = S.frozenLakes();
@@ -243,13 +242,11 @@ class WorldEngine {
     S.mergeStatic(this.lakes);
     S.mergeStatic(this.nameBoard.group, this.nameBoard.bulbs || []);
     this.lamps.forEach((l) => S.mergeStatic(l));
-    this.lampLights = this.mobile ? [] : [0, 1].map(() => { const l = new THREE.PointLight("#ffc468", 22, 16, 1.6); scene.add(l); return l; });
+    this.lampLights = [];
     if (!this.mobile) {
-      for (const cx of [-13.5, 13.5]) {
-        const cornerGlow = new THREE.PointLight("#ffca76", 20, 18, 1.5);
-        cornerGlow.position.set(cx, 3.8, 12.5);
-        scene.add(cornerGlow);
-      }
+      const plazaFill = new THREE.PointLight("#ffd688", 18, 22, 1.5);
+      plazaFill.position.set(0, 4.2, 10.5);
+      scene.add(plazaFill);
     }
 
     this.actors = createSantaMeshes(scene);
@@ -293,7 +290,7 @@ class WorldEngine {
     this.proxRing.visible = false;
     scene.add(this.proxRing);
 
-    this.fx = new Particles(scene, this.lowEnd ? 360 : this.mobile ? 800 : 1800, THREE.AdditiveBlending);
+    this.fx = new Particles(scene, this.lowEnd ? 260 : this.mobile ? 450 : 700, THREE.AdditiveBlending);
     this.rockets = [];
 
     this.ray = new THREE.Raycaster();
@@ -378,10 +375,10 @@ class WorldEngine {
     const dpr = window.devicePixelRatio || 1;
     const w = this.canvas.clientWidth || window.innerWidth || 1280;
     const h = this.canvas.clientHeight || window.innerHeight || 720;
-    const largeScreen = w * h > 3200000;
+    const largeScreen = w * h > 2600000;
     const cap = this.mobile
-      ? (this.quality === 2 ? 1.85 : this.quality === 1 ? 1.55 : 1.25)
-      : (this.quality === 2 ? (largeScreen ? 1.75 : 2) : this.quality === 1 ? 1.5 : 1.25);
+      ? (this.quality === 2 ? 1.75 : this.quality === 1 ? 1.5 : 1.2)
+      : (this.quality === 2 ? (largeScreen ? 1.5 : 1.75) : this.quality === 1 ? 1.4 : 1.15);
     this.pixelRatio = Math.min(dpr, cap);
     this.renderer.setPixelRatio(this.pixelRatio);
   }
@@ -391,13 +388,13 @@ class WorldEngine {
     this._syncPixelRatio();
     this.renderer.shadowMap.enabled = q > 0;
     this.sun.castShadow = q > 0;
-    const size = this.mobile ? 1024 : (q === 2 ? 2048 : 1024);
+    const size = this.mobile ? 1024 : (q === 2 ? 1536 : 1024);
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     }
+    this.renderer.shadowMap.needsUpdate = true;
     this.snow[0].visible = this.lowEnd || q > 0;
-    if (this.reflector) this.reflector.visible = !this.mobile && q === 2;
     this._resize(preserveCamera);
   }
 
@@ -698,10 +695,10 @@ class WorldEngine {
       const [x, y] = local(e);
       this.pointer = { x, y };
       this._pointerDirty = true;
-      if (e.buttons === 0 && this.time - lastTrail > 0.05) {
+      if (e.buttons === 0 && this.time - lastTrail > 0.065) {
         lastTrail = this.time;
         const ray = this._rayFrom(x, y).ray;
-        this.fx.emit(ray.at(12, this._tmpA), V(rand(-0.2, 0.2), rand(0, 0.5), 0), "#ffeaa7", 0.09, 0.5);
+        this.fx.emit(ray.at(12, this._tmpA), this._tmpC.set(rand(-0.2, 0.2), rand(0, 0.5), 0), "#ffeaa7", 0.09, 0.5);
       }
     });
     const release = () => { fingers = Math.max(0, fingers - 1); };
@@ -721,10 +718,10 @@ class WorldEngine {
       const prop = this._pickProp(x, y);
       if (prop) return this._interact(prop);
       const ray = this._rayFrom(x, y).ray;
-      const ground = ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), new THREE.Vector3());
+      const ground = ray.intersectPlane(this._tmpPlane.setComponents(0, 1, 0, 0), this._tmpA);
       if (ground && ground.length() < 32) this.fx.burst(ground.setY(0.2), "#8ce6ff", 16, 1.8, 0.18, 0.7);
       else {
-        this.spawnShootingStar(ray.at(110, new THREE.Vector3()));
+        this.spawnShootingStar(ray.at(110, this._tmpB));
         this.onPropInteract("sky");
       }
     });
@@ -769,7 +766,7 @@ class WorldEngine {
       if (now - last > 300 || document.hidden) { frames = 0; since = now; last = now; }
       else last = now;
       this.update(dt);
-      if ((this.mobile || this.lowEnd) && this.sun.castShadow && (this._shadowFrame = (this._shadowFrame + 1) % 3) === 0) {
+      if (this.sun.castShadow && (this._shadowFrame = (this._shadowFrame + 1) % 3) === 0) {
         this.renderer.shadowMap.needsUpdate = true;
       }
       this.renderer.render(this.scene, this.camera);
@@ -778,10 +775,10 @@ class WorldEngine {
         return;
       }
       frames++;
-      if (now - since > 3000) {
+      if (now - since > 2000) {
         const fps = (frames * 1000) / (now - since);
         frames = 0; since = now;
-        const dropThreshold = !this.mobile && this.quality === 2 ? 38 : 24;
+        const dropThreshold = !this.mobile && this.quality === 2 ? 44 : 28;
         const recoverThreshold = !this.mobile && this.quality === 1 ? 56 : 48;
         if (fps < dropThreshold) {
           highStreak = 0;
@@ -810,21 +807,26 @@ class WorldEngine {
     const citSc = this.tall ? 0.85 : 1;
     const pavPos = this.pavilion.group.position;
     const pavSc = this.tall ? 0.72 : 1;
-    const obstacles = [
-      ...this.lamps.map((l) => l.position),
-      V(0, 0, -9.2),
-      V(0, 0, -12.4),
-      V(pavPos.x, 0, pavPos.z),
-      V(-15.2, 0, 13.8), V(15.2, 0, 13.8),
-      V(-9.6, 0, 12.2), V(9.6, 0, 12.2),
-      ...this.land.obstacles.map((o) => o.pos)
-    ];
-    const radius = [
-      0.85, 0.85, 0.85, 0.85,
-      3.3 * citSc, 4.1 * citSc, 4.7 * pavSc,
-      2.2, 2.2, 0.95, 0.95,
-      ...this.land.obstacles.map((o) => o.r)
-    ];
+    if (!this._obs) {
+      this._obs = [
+        ...this.lamps.map((l) => l.position),
+        V(0, 0, -9.2), V(0, 0, -12.4), pavPos,
+        V(-15.2, 0, 13.8), V(15.2, 0, 13.8),
+        V(-9.6, 0, 12.2), V(9.6, 0, 12.2),
+        ...this.land.obstacles.map((o) => o.pos)
+      ];
+      this._obsR = [
+        0.85, 0.85, 0.85, 0.85,
+        3.3, 4.1, 4.7,
+        2.2, 2.2, 0.95, 0.95,
+        ...this.land.obstacles.map((o) => o.r)
+      ];
+    }
+    this._obsR[4] = 3.3 * citSc;
+    this._obsR[5] = 4.1 * citSc;
+    this._obsR[6] = 4.7 * pavSc;
+    const obstacles = this._obs;
+    const radius = this._obsR;
 
     // Animate all Santas walking, waving & climbing across Christmas Friendship Plaza
     for (const s of this.santas) {
@@ -980,17 +982,22 @@ class WorldEngine {
     tg.set(THREE.MathUtils.clamp(tg.x, -36, 36), THREE.MathUtils.clamp(tg.y, 0.5, 16), THREE.MathUtils.clamp(tg.z, -24, 24));
     this.controls.update();
 
-    const hovered = this.pointer ? this._pickSanta(this.pointer.x, this.pointer.y) : null;
-    if (hovered !== this.hovered) { this.hovered = hovered; this.onHoverSanta(hovered); }
-    if (!this.pointer || hovered) {
+    if (!this.pointer) {
+      if (this.hovered) { this.hovered = null; this.onHoverSanta(null); }
       this._hoveredProp = null;
-    } else if (this._pointerDirty || t - this._lastPropCheck > 0.09) {
+    } else if (this._pointerDirty || t - this._lastSantaCheck > 0.075) {
       this._pointerDirty = false;
-      this._lastPropCheck = t;
-      this._hoveredProp = this._pickProp(this.pointer.x, this.pointer.y);
+      this._lastSantaCheck = t;
+      const hovered = this._pickSanta(this.pointer.x, this.pointer.y);
+      if (hovered !== this.hovered) { this.hovered = hovered; this.onHoverSanta(hovered); }
+      this._hoveredProp = hovered ? null : this._pickProp(this.pointer.x, this.pointer.y);
     }
     const prop = this._hoveredProp;
-    this.canvas.style.cursor = hovered || prop ? "pointer" : "grab";
+    const cur = this.hovered || prop ? "pointer" : "grab";
+    if (this._lastCursor !== cur) {
+      this._lastCursor = cur;
+      this.canvas.style.cursor = cur;
+    }
 
     this._walk(dt);
     this._updateProximity(t);
@@ -999,7 +1006,7 @@ class WorldEngine {
       o.position.set(x, y, z); o.rotation.set(0, yaw, 0); o.scale.set(sx, 1, sz); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
     };
     let rings = 0;
-    const color = new THREE.Color();
+    const color = this._tmpColor;
     this.santas.forEach((s, i) => {
       const sy = s.y || 0;
       const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex;

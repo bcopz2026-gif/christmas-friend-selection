@@ -64,15 +64,9 @@ microBump.repeat.set(6, 6);
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
 const light = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
 const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
-const marbleMat = isMobileDevice
-  ? new THREE.MeshStandardMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.1, envMapIntensity: 1.4 })
-  : new THREE.MeshPhysicalMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.1, clearcoat: 0.65, clearcoatRoughness: 0.14, bumpMap: microBump, bumpScale: 0.015, envMapIntensity: 1.5 });
-const trimMarble = isMobileDevice
-  ? new THREE.MeshStandardMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, envMapIntensity: 1.25 })
-  : new THREE.MeshPhysicalMaterial({ color: "#e3eaf8", roughness: 0.28, metalness: 0.1, clearcoat: 0.45, clearcoatRoughness: 0.2, bumpMap: microBump, bumpScale: 0.018, envMapIntensity: 1.3 });
-const goldMat = isMobileDevice || isLowEndDevice
-  ? new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.2, metalness: isLowEndDevice ? 0.56 : 0.86, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.05 })
-  : new THREE.MeshPhysicalMaterial({ color: "#f4cd78", roughness: 0.16, metalness: 0.92, clearcoat: 1.0, clearcoatRoughness: 0.06, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.3 });
+const marbleMat = new THREE.MeshStandardMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.12, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.015, envMapIntensity: 1.55 });
+const trimMarble = new THREE.MeshStandardMaterial({ color: "#e3eaf8", roughness: 0.26, metalness: 0.12, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.018, envMapIntensity: 1.35 });
+const goldMat = new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.18, metalness: isLowEndDevice ? 0.56 : 0.88, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.2 });
 const cache = new Map();
 const shared = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
 
@@ -304,28 +298,16 @@ export function ground() {
 
   const map = canvasTexture(2048, 2048, draw(false));
   const roughnessMap = canvasTexture(1024, 1024, draw(true), false);
-  const mat = isMobileDevice || isLowEndDevice
-    ? new THREE.MeshStandardMaterial({
-        map,
-        roughnessMap,
-        roughness: 0.24,
-        metalness: isLowEndDevice ? 0.08 : 0.14,
-        transparent: false,
-        envMapIntensity: 1.3
-      })
-    : new THREE.MeshPhysicalMaterial({
-        map,
-        roughnessMap,
-        bumpMap: roughnessMap,
-        bumpScale: 0.35,
-        roughness: 0.18,
-        metalness: 0.12,
-        clearcoat: 0.92,
-        clearcoatRoughness: 0.08,
-        transparent: true,
-        opacity: 0.82,
-        envMapIntensity: 1.4
-      });
+  const mat = new THREE.MeshStandardMaterial({
+    map,
+    roughnessMap,
+    bumpMap: isLowEndDevice ? null : roughnessMap,
+    bumpScale: 0.28,
+    roughness: 0.19,
+    metalness: 0.16,
+    transparent: false,
+    envMapIntensity: 1.68
+  });
   const plaza = add(g, new THREE.CircleGeometry(30.5, isLowEndDevice ? 64 : isMobileDevice ? 88 : 112), mat, 0, 0, 2, false);
   plaza.rotation.x = -Math.PI / 2;
   plaza.renderOrder = 1;
@@ -625,9 +607,9 @@ export function citadel() {
 
 export function pavilion() {
   const g = new THREE.Group();
-  const warmGlass = new THREE.MeshPhysicalMaterial({
-    color: "#ffd188", roughness: 0.08, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05,
-    emissive: "#ffb347", emissiveIntensity: 0.65, envMapIntensity: 1.8, transparent: true, opacity: 0.72
+  const warmGlass = new THREE.MeshStandardMaterial({
+    color: "#ffd188", roughness: 0.12, metalness: 0.12,
+    emissive: "#ffb347", emissiveIntensity: 0.72, envMapIntensity: 1.8, transparent: true, opacity: 0.76
   });
   const goldGlow = light("#ffd574", 2.2);
   const warmLamp = light("#ffe39a", 2.6);
@@ -713,11 +695,8 @@ export function pavilion() {
   addDetailedTree(g, 5.7, 0.2, 5.2, 0.88, "#4c3222", [{ color: "#1d5e3f", emissive: "#523a12", ei: 0.2 }, { color: "#27704c" }], "#ffd578");
   addDetailedTree(g, -0.6, 0.2, 6.2, 0.78, "#4c3222", [{ color: "#1d5e3f", emissive: "#523a12", ei: 0.2 }, { color: "#27704c" }], "#ffd578");
 
-  const glow = new THREE.PointLight("#ffc66d", 32, 18, 1.6);
-  glow.position.set(2.8, 2.4, 5.4);
-  g.add(glow);
-  pool(g, "#ffc468", 10, 9, 2.6, 4.8, 0.48);
-  return { group: g, glow };
+  pool(g, "#ffc468", 11, 10, 2.6, 4.8, 0.56);
+  return { group: g };
 }
 
 export function skyGarden() {
@@ -915,16 +894,9 @@ export function nameBoard(brand = "BCOPZ") {
   const berry = shared("boardBerry", () => std("#e03140", { roughness: 0.2, metalness: 0.15, envMapIntensity: 1.5 }));
   const wireMat = shared("boardWire", () => std("#c9a258", { roughness: 0.35, metalness: 0.7 }));
 
-  // Soft warm light & ambient ground shadow pools to anchor board into the marble plaza
+  // Warm light & ambient ground shadow pools to anchor board cleanly into marble plaza
   pool(g, "#080c1c", 14.5, 2.2, 0, 0, 0.44);
-  pool(g, "#ffd484", 7.8, 2.8, 0, 0.25, 0.28);
-
-  // Subtle warm local fill light on desktop (skipped on mobile to cut fragment shader light count)
-  if (!isMobileDevice) {
-    const boardLight = new THREE.PointLight("#ffd688", 5.2, 9.0, 1.75);
-    boardLight.position.set(0, 1.35, 0.95);
-    g.add(boardLight);
-  }
+  pool(g, "#ffd484", 8.2, 3.0, 0, 0.25, 0.34);
 
   // Sculpted marble & gold base plinth embedded into snowy floor tufts
   add(g, box(4.96, 0.16, 0.68), trimMarble, 0, 0.08, 0);

@@ -140,18 +140,8 @@ function parts() {
 }
 
 export function createSantaMeshes(scene) {
-  const cloth = isMobileDevice
-    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.56, metalness: 0.04 })
-    : new THREE.MeshPhysicalMaterial({
-        vertexColors: true,
-        roughness: 0.56,
-        sheen: 0.85,
-        sheenRoughness: 0.42,
-        sheenColor: new THREE.Color("#ffe0d6")
-      });
-  const metal = isMobileDevice || isLowEndDevice
-    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: isLowEndDevice ? 0.58 : 0.86, envMapIntensity: 1.8 })
-    : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.94, clearcoat: 1.0, clearcoatRoughness: 0.06 });
+  const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.54, metalness: 0.05, envMapIntensity: 1.05 });
+  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: isLowEndDevice ? 0.58 : 0.88, envMapIntensity: 1.85 });
   const p = parts(), meshes = {};
   for (const [name, list] of Object.entries(p)) {
     const pair = name === "arm" || name === "leg" ? 2 : 1;

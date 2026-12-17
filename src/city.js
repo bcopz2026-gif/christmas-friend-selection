@@ -32,40 +32,15 @@ const cone = (r, h, s = 16) => new THREE.ConeGeometry(r, h, s);
 const ring = (r, t, s = 24) => new THREE.TorusGeometry(r, t, 10, s);
 
 // Shared realistic PBR soft-3D materials (uses fast MeshStandardMaterial on mobile to eliminate Android shader lag)
-const softMat = isMobileDevice
-  ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.64, metalness: 0.04 })
-  : new THREE.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.64,
-      metalness: 0.04,
-      sheen: 0.48,
-      sheenRoughness: 0.6,
-      sheenColor: new THREE.Color("#fff6eb"),
-      bumpMap: microBump,
-      bumpScale: 0.014
-    });
-const snowMat = isMobileDevice
-  ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.02 })
-  : new THREE.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.46,
-      metalness: 0.02,
-      sheen: 0.9,
-      sheenRoughness: 0.35,
-      sheenColor: new THREE.Color("#e8f4ff"),
-      bumpMap: microBump,
-      bumpScale: 0.02
-    });
-const shinyMat = isMobileDevice
-  ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.82, envMapIntensity: 1.7 })
-  : new THREE.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.16,
-      metalness: 0.82,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.8
-    });
+const softMat = new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.62, metalness: 0.05, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.014, envMapIntensity: 1.15
+});
+const snowMat = new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.44, metalness: 0.04, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.02, envMapIntensity: 1.25
+});
+const shinyMat = new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.16, metalness: 0.84, envMapIntensity: 1.85
+});
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 function flushParts(parent, buckets, castShadow = true) {
@@ -938,9 +913,7 @@ export function createChristmasCity(scene) {
 
   // Plush perimeter snowdrifts tucked neatly around the rim curb
   const driftGeo = ball(1, 12);
-  const driftMat = isMobileDevice
-    ? new THREE.MeshStandardMaterial({ color: "#eef6ff", roughness: 0.55 })
-    : new THREE.MeshPhysicalMaterial({ color: "#eef6ff", roughness: 0.55, sheen: 0.75, sheenColor: new THREE.Color("#dceeff") });
+  const driftMat = new THREE.MeshStandardMaterial({ color: "#eef6ff", roughness: 0.52, envMapIntensity: 1.2 });
   const driftCount = isLowEndDevice ? 10 : 24;
   const drifts = new THREE.InstancedMesh(driftGeo, driftMat, driftCount);
   for (let i = 0; i < driftCount; i++) {
