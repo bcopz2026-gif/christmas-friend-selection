@@ -122,9 +122,6 @@
   }
 
   // Initialize World Engine
-  const proximityPrompt = document.getElementById("proximityPrompt");
-  const proxLabel = document.getElementById("proxLabel");
-  const proxHint = document.getElementById("proxHint");
   let lastHoveredId = null;
   const world = new window.ChristmasWorld.WorldEngine(canvas, {
     onHoverSanta: (santa) => {
@@ -137,16 +134,6 @@
     },
     onSelectSanta: (santa) => {
       openRevealForSanta(santa);
-    },
-    onProximityChange: (info) => {
-      if (!proximityPrompt) return;
-      if (info) {
-        proxLabel.textContent = info.label;
-        proxHint.textContent = info.hint;
-        proximityPrompt.classList.remove("hidden");
-      } else {
-        proximityPrompt.classList.add("hidden");
-      }
     },
     onPropInteract: (propId) => {
       if (propId === "citadel") {
@@ -337,7 +324,6 @@
   document.getElementById("zoomInBtn").addEventListener("click", () => world.adjustZoom(0.28));
   document.getElementById("zoomOutBtn").addEventListener("click", () => world.adjustZoom(-0.28));
   document.getElementById("resetCamBtn").addEventListener("click", () => {
-    document.querySelectorAll(".landmark-btn").forEach((b) => b.classList.toggle("active", b.dataset.landmark === "plaza"));
     world.resetCamera();
   });
 
@@ -360,10 +346,6 @@
     });
   }
 
-  if (proximityPrompt) {
-    proximityPrompt.addEventListener("click", () => world.interactNearest());
-  }
-
   document.querySelectorAll(".touch-pad-btn").forEach((btn) => {
     const [dx, dz] = (btn.dataset.move || "0,0").split(",").map(Number);
     const startMove = (e) => {
@@ -379,14 +361,6 @@
     btn.addEventListener("pointerup", stopMove);
     btn.addEventListener("pointercancel", stopMove);
     btn.addEventListener("pointerleave", stopMove);
-  });
-
-  document.querySelectorAll(".landmark-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".landmark-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      world.flyToLandmark(btn.dataset.landmark);
-    });
   });
 
   document.getElementById("randomPickBtn").addEventListener("click", () => {

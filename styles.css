@@ -644,8 +644,8 @@ body[data-theme="crimson"] .panel-card {
 .touch-walk-pad {
   display: none;
   position: absolute;
-  bottom: 96px;
-  left: 12px;
+  bottom: 18px;
+  left: 16px;
   z-index: 14;
   width: 98px;
   height: 98px;
@@ -918,8 +918,7 @@ body[data-theme="crimson"] .panel-card {
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(4, 9, 26, 0.78);
-  backdrop-filter: blur(6px);
+  background: rgba(4, 9, 26, 0.86);
   animation: fadeIn 0.22s ease;
 }
 
@@ -1617,26 +1616,9 @@ body[data-theme="crimson"] .panel-card {
     left: 14px;
     max-width: calc(100vw - 28px);
   }
-  .bottom-cta-wrap {
-    bottom: 12px;
-    left: 12px;
-    max-width: calc(100vw - 170px);
-  }
-  .cta-pill {
-    font-size: 0.74rem;
-    padding: 6px 12px;
-    white-space: normal;
-  }
   .bottom-right-hud {
-    bottom: 12px;
-    right: 10px;
-  }
-  .landmark-stack {
-    width: 144px;
-  }
-  .landmark-btn {
-    padding: 6px 10px;
-    font-size: 0.74rem;
+    bottom: 14px;
+    right: 12px;
   }
   .manage-row {
     grid-template-columns: 34px 44px 1fr;

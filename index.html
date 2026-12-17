@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>Christmas Friend Selection • BCOPZ • Futuristic Sky Citadel</title>
-  <link rel="stylesheet" href="styles.css?v=futuristic29" />
+  <link rel="stylesheet" href="styles.css?v=futuristic30" />
 </head>
 <body data-theme="frost">
   <!-- Fullscreen Virtual Christmas Village World -->
@@ -114,23 +114,6 @@
       </div>
     </nav>
 
-    <!-- Interactive Proximity Glowing Prompt -->
-    <button class="proximity-prompt hidden" id="proximityPrompt" type="button">
-      <span class="prox-dot" aria-hidden="true"></span>
-      <span class="prox-label" id="proxLabel">🎄 Landmark</span>
-      <span class="prox-hint" id="proxHint">Tap to Interact</span>
-    </button>
-
-    <!-- Bottom-Left Game Controls & Location Pill -->
-    <div class="bottom-cta-wrap" id="bottomCta">
-      <div class="plaza-badge">🎄 Christmas Friendship Plaza</div>
-      <div class="cta-pill">
-        <svg class="cta-star-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1l2.4 7.6L22 11l-7.6 2.4L12 21l-2.4-7.6L2 11l7.6-2.4z"/></svg>
-        <span id="ctaText">WASD / Arrows: Walk • Drag: Look • Scroll: Zoom • Tap any Santa!</span>
-        <span class="cta-sparkles" aria-hidden="true">✦</span>
-      </div>
-    </div>
-
     <!-- Mobile Touch Walk Pad (visible on coarse touch devices only) -->
     <div class="touch-walk-pad" id="touchWalkPad" aria-label="Explore village movement controls">
       <button type="button" class="touch-pad-btn tp-up" data-move="0,1" aria-label="Walk forward">▲</button>
@@ -139,43 +122,15 @@
       <button type="button" class="touch-pad-btn tp-down" data-move="0,-1" aria-label="Walk back">▼</button>
     </div>
 
-    <!-- Bottom-Right Futuristic Landmark Teleports & Camera Controls -->
+    <!-- Bottom-Right Standard Camera Controls -->
     <div class="bottom-right-hud">
       <div class="camera-controls">
-        <button class="cam-btn" id="zoomInBtn" title="Zoom in">+</button>
-        <button class="cam-btn" id="zoomOutBtn" title="Zoom out">−</button>
-        <button class="cam-btn cam-reset" id="resetCamBtn" title="Reset camera view">
+        <button class="cam-btn" id="zoomInBtn" title="Zoom in" aria-label="Zoom in">+</button>
+        <button class="cam-btn" id="zoomOutBtn" title="Zoom out" aria-label="Zoom out">−</button>
+        <button class="cam-btn cam-reset" id="resetCamBtn" title="Reset camera view" aria-label="Reset camera">
           <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         </button>
       </div>
-
-      <nav class="landmark-stack" aria-label="World locations">
-        <button class="landmark-btn active" data-landmark="plaza" title="Return to Christmas Friendship Plaza">
-          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/></svg>
-          <span>Friendship Plaza</span>
-          <span class="lm-arrow" aria-hidden="true">→</span>
-        </button>
-        <button class="landmark-btn" data-landmark="tree" title="Visit the Grand Center Christmas Tree">
-          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 6 11 10 11 5 18 19 18 14 11 18 11 12 2"/><path d="M12 18v4"/></svg>
-          <span>Grand Tree</span>
-          <span class="lm-arrow" aria-hidden="true">→</span>
-        </button>
-        <button class="landmark-btn" data-landmark="workshop" title="Explore Santa's Workshop">
-          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/><path d="M9 21v-6h6v6"/></svg>
-          <span>Santa's Workshop</span>
-          <span class="lm-arrow" aria-hidden="true">→</span>
-        </button>
-        <button class="landmark-btn" data-landmark="lake" title="Visit the Frozen Crystal Lake">
-          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h20"/><path d="m12 2 4 4-4 4-4-4Z"/><path d="m12 14 4 4-4 4-4-4Z"/></svg>
-          <span>Frozen Lake</span>
-          <span class="lm-arrow" aria-hidden="true">→</span>
-        </button>
-        <button class="landmark-btn" data-landmark="town" title="Explore Cozy Christmas Village">
-          <svg class="lm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
-          <span>Cozy Village</span>
-          <span class="lm-arrow" aria-hidden="true">→</span>
-        </button>
-      </nav>
     </div>
   </main>
 
@@ -373,7 +328,7 @@
   <script src="js/avatars.js?v=futuristic5"></script>
   <script src="js/audio.js?v=futuristic5"></script>
   <script src="js/storage.js?v=futuristic15"></script>
-  <script src="js/world.js?v=futuristic29"></script>
-  <script src="js/app.js?v=futuristic26"></script>
+  <script src="js/world.js?v=futuristic30"></script>
+  <script src="js/app.js?v=futuristic30"></script>
 </body>
 </html>

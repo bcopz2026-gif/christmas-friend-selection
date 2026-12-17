@@ -75,12 +75,9 @@ class WorldEngine {
     this.onSelectSanta = options.onSelectSanta || (() => {});
     this.onHoverSanta = options.onHoverSanta || (() => {});
     this.onPropInteract = options.onPropInteract || (() => {});
-    this.onProximityChange = options.onProximityChange || (() => {});
     this.santas = [];
     this.keys = {};
     this.touchMove = { x: 0, z: 0 };
-    this.nearestTarget = null;
-    this._lastProxKey = "";
     this.revealedIds = new Set();
     this.participantMap = new Map();
     this.hideRevealed = true;
@@ -282,14 +279,6 @@ class WorldEngine {
     this.rings.material.blending = THREE.AdditiveBlending;
     this.rings.setColorAt(0, new THREE.Color());
 
-    // Dedicated glowing 3D proximity indicator ring when exploring near objects/gift boxes
-    this.proxRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.92, 0.05, 10, 36).rotateX(Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: "#7ef0ff", transparent: true, opacity: 0.88 })
-    );
-    this.proxRing.visible = false;
-    scene.add(this.proxRing);
-
     this.fx = new Particles(scene, this.lowEnd ? 260 : this.mobile ? 450 : 700, THREE.AdditiveBlending);
     this.rockets = [];
 
@@ -434,22 +423,6 @@ class WorldEngine {
   setMoveInput(dx, dz) {
     this.touchMove.x = THREE.MathUtils.clamp(dx || 0, -1, 1);
     this.touchMove.z = THREE.MathUtils.clamp(dz || 0, -1, 1);
-  }
-
-  interactNearest() {
-    const n = this.nearestTarget;
-    if (!n) return false;
-    if (n.kind === "santa") {
-      n.santa.waveTimer = 2;
-      n.santa.jumpTimer = 0.65;
-      this.onSelectSanta(n.santa);
-      return true;
-    }
-    if (n.kind === "prop") {
-      this._interact(n.prop);
-      return true;
-    }
-    return false;
   }
 
   updateParticipant(person) {
@@ -746,9 +719,6 @@ class WorldEngine {
         this.flight = null;
         if (e.code.startsWith("Arrow")) e.preventDefault();
       }
-      if ((e.code === "KeyE" || e.code === "Space") && !e.repeat) {
-        if (this.interactNearest()) e.preventDefault();
-      }
     });
     window.addEventListener("keyup", (e) => { this.keys[e.code] = false; });
     window.addEventListener("blur", () => { this.keys = {}; this.touchMove = { x: 0, z: 0 }; });
@@ -934,37 +904,6 @@ class WorldEngine {
     }
   }
 
-  _updateProximity(t) {
-    const ex = this.controls.target.x, ez = this.controls.target.z;
-    let best = null, bestDist = Infinity;
-
-    for (const p of this.proxies) {
-      const range = p.userData.id === "lake" ? 12 : 7.5;
-      const d = Math.hypot(p.position.x - ex, p.position.z - ez);
-      if (d < range && d < bestDist) {
-        bestDist = d;
-        best = { kind: "prop", prop: p, x: p.position.x, y: 0.18, z: p.position.z, r: 2.2, label: p.userData.label, hint: "Tap to Interact" };
-      }
-    }
-
-    this.nearestTarget = best;
-    if (best) {
-      this.proxRing.visible = true;
-      this.proxRing.position.set(best.x, best.y, best.z);
-      const pulse = best.r * (1 + Math.sin(t * 5) * 0.08);
-      this.proxRing.scale.setScalar(pulse);
-      this.proxRing.material.color.set("#7ef0ff");
-    } else {
-      this.proxRing.visible = false;
-    }
-
-    const key = best ? `${best.kind}:${best.label}` : "";
-    if (key !== this._lastProxKey) {
-      this._lastProxKey = key;
-      this.onProximityChange(best ? { label: best.label, hint: best.hint } : null);
-    }
-  }
-
   update(dt) {
     this.time += dt;
     const t = this.time, T = this.timers;
@@ -1000,7 +939,6 @@ class WorldEngine {
     }
 
     this._walk(dt);
-    this._updateProximity(t);
     const o = (this.dummy ||= new THREE.Object3D());
     const set = (mesh, i, x, y, z, sx, sz, yaw = 0) => {
       o.position.set(x, y, z); o.rotation.set(0, yaw, 0); o.scale.set(sx, 1, sz); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
@@ -1010,15 +948,14 @@ class WorldEngine {
     this.santas.forEach((s, i) => {
       const sy = s.y || 0;
       const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex;
-      const near = this.nearestTarget?.santa === s;
       this.actors.pose(i, s, t);
       const size = s.visible * s.size * (s.vanishing ? s.vanishTimer / 1.1 : 1);
       set(this.contact, i, s.x, sy + 0.045, s.z, size * 1.25, size * 1.05);
-      if (s.visible && !s.vanishing && (hot || found || near || this.revealedIds.has(s.participantId))) {
-        const r = s.size * (hot || found || near ? 2.5 + Math.sin(t * 5) * 0.14 : 1.5);
+      if (s.visible && !s.vanishing && (hot || found || this.revealedIds.has(s.participantId))) {
+        const r = s.size * (hot || found ? 2.5 + Math.sin(t * 5) * 0.14 : 1.5);
         set(this.rings, rings, s.x, sy + 0.075, s.z, r, r, t * 1.2);
-        this.rings.setColorAt(rings++, color.set(found || near ? "#78ecff" : hot ? "#ffd875" : "#4fbf8a").multiplyScalar(hot || found || near ? 2.2 : 0.85));
-        if ((hot || found || near) && Math.random() < dt * 16) this.fx.emit(V(s.x + rand(-0.7, 0.7), sy + 0.15, s.z + rand(-0.7, 0.7)), V(0, rand(0.7, 1.6), 0), "#ffd875", 0.14, 0.85);
+        this.rings.setColorAt(rings++, color.set(found ? "#78ecff" : hot ? "#ffd875" : "#4fbf8a").multiplyScalar(hot || found ? 2.2 : 0.85));
+        if ((hot || found) && Math.random() < dt * 16) this.fx.emit(V(s.x + rand(-0.7, 0.7), sy + 0.15, s.z + rand(-0.7, 0.7)), V(0, rand(0.7, 1.6), 0), "#ffd875", 0.14, 0.85);
       }
     });
     this.actors.commit(this.santas.length);
