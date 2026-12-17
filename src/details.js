@@ -108,19 +108,14 @@ export function createDetails(scene) {
   const gold = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd574").multiplyScalar(2.2) });
   const marble = new THREE.MeshStandardMaterial({ color: "#e6ecf8", roughness: 0.28, metalness: 0.15 });
 
-  // 1) Flowing dark-marble & gold inlay pathways (lightweight Basic shader on low-end Windows GPUs to avoid double fullscreen PBR pass)
+  // 1) Flowing dark-marble & gold inlay pathways
   const tex = inlayTexture();
-  const inlayMat = isLowEndDevice
-    ? new THREE.MeshBasicMaterial({
-        map: tex, transparent: true, opacity: 0.9, depthWrite: false,
-        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-      })
-    : new THREE.MeshStandardMaterial({
-        map: tex, emissiveMap: tex, emissive: "#ffffff", emissiveIntensity: 0.22, transparent: true, depthWrite: false,
-        roughness: 0.16, metalness: 0.25, envMapIntensity: 1.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-      });
-  const inlay = new THREE.Mesh(new THREE.CircleGeometry(30.5, isLowEndDevice ? 40 : 72), inlayMat);
-  inlay.rotation.x = -Math.PI / 2; inlay.position.set(0, 0.022, CZ); inlay.receiveShadow = !isLowEndDevice;
+  const inlayMat = new THREE.MeshStandardMaterial({
+    map: tex, emissiveMap: tex, emissive: "#ffffff", emissiveIntensity: 0.22, transparent: true, depthWrite: false,
+    roughness: 0.16, metalness: 0.25, envMapIntensity: 1.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  const inlay = new THREE.Mesh(new THREE.CircleGeometry(30.5, isLowEndDevice ? 56 : 72), inlayMat);
+  inlay.rotation.x = -Math.PI / 2; inlay.position.set(0, 0.022, CZ); inlay.receiveShadow = true;
   group.add(inlay);
 
   // 2) Slowly turning astrolabe medallion at the plaza heart
@@ -132,11 +127,11 @@ export function createDetails(scene) {
 
   // 3) Glowing bollards around the rim (instanced) + twinkling garlands strung between them
   const N = 30, RAD = 29.2;
-  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.16, 1.5, isLowEndDevice ? 7 : 10), marble, N);
-  const band = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, isLowEndDevice ? 8 : 12), new THREE.MeshStandardMaterial({ color: "#ffd478", metalness: isLowEndDevice ? 0.36 : 0.9, roughness: 0.2 }), N);
-  const orb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, isLowEndDevice ? 8 : 14, isLowEndDevice ? 6 : 10), gold, N);
-  const pineCollar = new THREE.InstancedMesh(new THREE.TorusGeometry(0.18, 0.055, isLowEndDevice ? 6 : 8, isLowEndDevice ? 10 : 16), new THREE.MeshStandardMaterial({ color: "#1d633d", roughness: 0.72 }), N);
-  const berry = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshStandardMaterial({ color: "#d62828", roughness: 0.4 }), N);
+  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.16, 1.5, isLowEndDevice ? 8 : 10), marble, N);
+  const band = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, isLowEndDevice ? 10 : 12), new THREE.MeshStandardMaterial({ color: "#ffd478", metalness: 0.9, roughness: 0.2 }), N);
+  const orb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, isLowEndDevice ? 10 : 14, isLowEndDevice ? 8 : 10), gold, N);
+  const pineCollar = new THREE.InstancedMesh(new THREE.TorusGeometry(0.18, 0.055, isLowEndDevice ? 7 : 8, isLowEndDevice ? 12 : 16), new THREE.MeshStandardMaterial({ color: "#1d633d", roughness: 0.72 }), N);
+  const berry = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 7, 6), new THREE.MeshStandardMaterial({ color: "#d62828", roughness: 0.4 }), N);
   const m4 = new THREE.Matrix4(), mRot = new THREE.Matrix4().makeRotationX(Math.PI / 2), spots = [];
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2, x = Math.cos(a) * RAD, z = CZ + Math.sin(a) * RAD;
@@ -172,13 +167,13 @@ export function createDetails(scene) {
   }
 
   // 4) Micro glints scattered across the polished floor
-  group.add(twinkle(isLowEndDevice ? 36 : isMobileDevice ? 220 : 650, () => {
+  group.add(twinkle(isLowEndDevice ? 90 : isMobileDevice ? 220 : 650, () => {
     const a = r(0, 6.283), d = Math.sqrt(r()) * 28;
     return new THREE.Vector3(Math.cos(a) * d, 0.07, CZ + Math.sin(a) * d);
   }, (i) => (i % 3 ? "#ffe9b0" : "#bfe6ff"), 0.22, uni));
 
   // 5) Drifting golden fireflies rising around the crystal citadel
-  const fly = twinkle(isLowEndDevice ? 14 : isMobileDevice ? 48 : 120, () => new THREE.Vector3(r(-9, 9), r(1, 15), -10.8 + r(-5, 5)), "#ffe08a", 0.34, uni);
+  const fly = twinkle(isLowEndDevice ? 24 : isMobileDevice ? 48 : 120, () => new THREE.Vector3(r(-9, 9), r(1, 15), -10.8 + r(-5, 5)), "#ffe08a", 0.34, uni);
   group.add(fly);
 
   return {

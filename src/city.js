@@ -39,7 +39,7 @@ const snowMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.44, metalness: 0.04, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.02, envMapIntensity: 1.25
 });
 const shinyMat = new THREE.MeshStandardMaterial({
-  vertexColors: true, roughness: 0.18, metalness: isLowEndDevice ? 0.36 : 0.84, envMapIntensity: 1.85
+  vertexColors: true, roughness: 0.16, metalness: 0.84, envMapIntensity: 1.85
 });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
@@ -47,6 +47,7 @@ function flushParts(parent, buckets, castShadow = true) {
   for (const [mat, list] of buckets) {
     if (!list.length) continue;
     const m = new THREE.Mesh(mergeGeometries(list), mat);
+    list.forEach((g) => g.dispose());
     m.castShadow = castShadow && mat !== glowMat;
     m.receiveShadow = mat !== glowMat;
     parent.add(m);
@@ -219,7 +220,7 @@ function buildTownhouse(opts) {
   }
 
   flushParts(g, [[softMat, solid], [snowMat, snow], [shinyMat, shiny], [glowMat, glow]]);
-  if (!isLowEndDevice) halo(g, "#ffd480", 4.2, 0, 2.0, d / 2 + 1.1, 0.22);
+  halo(g, "#ffd480", 4.2, 0, 2.0, d / 2 + 1.1, 0.22);
   return { group: g, chimneyTop };
 }
 
@@ -294,7 +295,7 @@ function buildClockTower() {
   addWreath(solid, shiny, 0, 3.25, 1.42, 0.34, 0);
 
   flushParts(g, [[softMat, solid], [snowMat, snow], [shinyMat, shiny], [glowMat, glow]]);
-  if (!isLowEndDevice) halo(g, "#ffd478", 5.5, 0, 7.6, 0, 0.38);
+  halo(g, "#ffd478", 5.5, 0, 7.6, 0, 0.38);
   return { group: g, bell, star, handMin };
 }
 
@@ -406,7 +407,7 @@ function buildMarketStall(kind) {
   g.add(lanternPivot);
 
   flushParts(g, [[softMat, solid], [snowMat, snow], [shinyMat, shiny], [glowMat, glow]]);
-  if (!isLowEndDevice) halo(g, "#ffd078", 4.6, 0, 1.9, 0.5, 0.26);
+  halo(g, "#ffd078", 4.6, 0, 1.9, 0.5, 0.26);
   return { group: g, lanternPivot };
 }
 
@@ -471,7 +472,7 @@ function buildChristmasTree(scale = 1) {
   for (const gp of gifts) addBoxGift(solid, shiny, ...gp);
 
   flushParts(g, [[softMat, solid], [snowMat, snow], [shinyMat, shiny], [glowMat, glow]]);
-  if (!isLowEndDevice) halo(g, "#ffe08a", 4.6, 0, 4.5, 0, 0.45);
+  halo(g, "#ffe08a", 4.6, 0, 4.5, 0, 0.45);
   return { group: g, star };
 }
 
@@ -785,7 +786,7 @@ export function createChristmasCity(scene) {
   wsGearGold.push(paint(ball(0.24, 10), "#ffe28a", [0, 0, 0.05]));
   flushParts(gearWheel, [[shinyMat, wsGearGold]], false);
   workshop.group.add(gearWheel);
-  if (!isLowEndDevice) halo(workshop.group, "#ffd27a", 5.5, 0, 2.6, 2.4, 0.45);
+  halo(workshop.group, "#ffd27a", 5.5, 0, 2.6, 2.4, 0.45);
   animated.workshopGear = gearWheel;
 
   group.add(workshop.group);
@@ -1000,7 +1001,7 @@ export function createChristmasCity(scene) {
       );
       glw.push(paint(ball(0.18, 10), "#fff2b2", [0, 0.72, 1.18]));
       glw.push(paint(box(0.86, 0.36, 0.06), "#ffe08c", [0, 1.0, -0.55]));
-      if (!isLowEndDevice) halo(cg, "#ffe28a", 3.6, 0, 0.75, 1.35, 0.65);
+      halo(cg, "#ffe28a", 3.6, 0, 0.75, 1.35, 0.65);
     } else {
       sld.push(
         paint(box(1.04, 0.85, 1.85), col, [0, 0.55, 0]),

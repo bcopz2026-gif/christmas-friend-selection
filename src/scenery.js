@@ -15,7 +15,7 @@ function detectWeakGpu() {
     const dbg = gl.getExtension("WEBGL_debug_renderer_info");
     const ren = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
     gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return /SwiftShader|Microsoft Basic Render|llvmpipe|Software Rasterizer|Intel.*(HD|UHD)\s*Graphics|Intel\(R\)\s*Iris|GMA|Radeon.*(Vega [23]|R[2345]\b|TM\)\s*Graphics)|Mali-4|Adreno\s*[345]/i.test(ren);
+    return /SwiftShader|Microsoft Basic Render|llvmpipe|Software Rasterizer|Intel\(R\)\s*GMA/i.test(ren);
   } catch {
     return false;
   }
@@ -45,7 +45,7 @@ export function canvasTexture(w, h, draw, srgb = true) {
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
-  t.anisotropy = isLowEndDevice ? 2 : isMobileDevice ? 4 : 8;
+  t.anisotropy = isLowEndDevice ? 4 : isMobileDevice ? 4 : 8;
   return t;
 }
 
@@ -74,9 +74,9 @@ microBump.repeat.set(6, 6);
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
 const light = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
 const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
-const marbleMat = new THREE.MeshStandardMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.12, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.015, envMapIntensity: 1.55 });
-const trimMarble = new THREE.MeshStandardMaterial({ color: "#e3eaf8", roughness: 0.26, metalness: 0.12, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.018, envMapIntensity: 1.35 });
-const goldMat = new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.2, metalness: isLowEndDevice ? 0.36 : 0.88, emissive: "#6b4712", emissiveIntensity: isLowEndDevice ? 0.44 : 0.34, envMapIntensity: 2.2 });
+const marbleMat = new THREE.MeshStandardMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.12, bumpMap: microBump, bumpScale: 0.015, envMapIntensity: 1.55 });
+const trimMarble = new THREE.MeshStandardMaterial({ color: "#e3eaf8", roughness: 0.26, metalness: 0.12, bumpMap: microBump, bumpScale: 0.018, envMapIntensity: 1.35 });
+const goldMat = new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.18, metalness: isLowEndDevice ? 0.8 : 0.88, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.2 });
 const cache = new Map();
 const shared = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
 
@@ -88,7 +88,7 @@ function add(parent, geo, mat, x = 0, y = 0, z = 0, shadow = true) {
   parent.add(m);
   return m;
 }
-const seg = (s) => (isLowEndDevice ? Math.max(8, Math.round(s * 0.68)) : isMobileDevice ? Math.max(10, Math.round(s * 0.85)) : s);
+const seg = (s) => (isLowEndDevice ? Math.max(10, Math.round(s * 0.78)) : isMobileDevice ? Math.max(10, Math.round(s * 0.85)) : s);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const ball = (r, s = 18) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(5, Math.round(n * 0.75))); };
 const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, seg(s));
@@ -104,7 +104,6 @@ export function halo(parent, color, size, x, y, z, opacity = 0.75) {
 }
 
 function pool(parent, color, w, d, x, z, opacity = 0.48) {
-  if (isLowEndDevice) return null;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: glowTexture, color, opacity: opacity * 0.28, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(x, 0.035 + rnd(0, 0.008), z);
@@ -125,9 +124,10 @@ export function mergeStatic(group, keep = []) {
     buckets.get(key).list.push(g.applyMatrix4(inverse.clone().multiply(o.matrixWorld)));
     used.push(o);
   });
-  used.forEach((o) => o.removeFromParent());
+  used.forEach((o) => { o.removeFromParent(); });
   for (const b of buckets.values()) {
     const merged = mergeGeometries(b.list, false);
+    b.list.forEach((g) => g.dispose());
     if (merged) add(group, merged, b.material, 0, 0, 0, b.shadow);
   }
   return group;
@@ -313,9 +313,9 @@ export function ground() {
   const mat = new THREE.MeshStandardMaterial({
     map,
     roughnessMap,
-    bumpMap: roughnessMap,
-    bumpScale: 0.28,
-    roughness: isLowEndDevice ? 0.24 : 0.19,
+    bumpMap: roughnessMap || microBump,
+    bumpScale: roughnessMap ? 0.28 : 0.025,
+    roughness: isLowEndDevice ? 0.2 : 0.19,
     metalness: 0.15,
     transparent: false,
     envMapIntensity: 1.68
@@ -741,7 +741,7 @@ export function skyGarden() {
     { color: "#ff8ad0", emissive: "#ad2a78", ei: 0.38 },
     { color: "#e64998", emissive: "#821856", ei: 0.35 }
   ], "#ffd578");
-  if (!isLowEndDevice) halo(g, "#ffd478", 8.0, -0.2, 4.4, 0.2, 0.68);
+  halo(g, "#ffd478", 8.0, -0.2, 4.4, 0.2, 0.68);
 
   // Multi-layer cascading waterfall with foaming lip & mist halo
   const wfMat = new THREE.MeshBasicMaterial({ map: wfMap, transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -749,7 +749,7 @@ export function skyGarden() {
   wf1.rotation.y = -0.35;
   const wf2 = add(g, new THREE.PlaneGeometry(1.5, 9.6, 4, 8), wfMat, -1.45, -4.5, 4.55, false);
   wf2.rotation.y = -0.35;
-  if (!isLowEndDevice) halo(g, "#a6f0ff", 4.2, -1.6, 0.15, 4.5, 0.65);
+  halo(g, "#a6f0ff", 4.2, -1.6, 0.15, 4.5, 0.65);
 
   // Detailed Curved Spiral Sky-Bridge with individual marble steps, dual gold balusters & handrails
   const curve = new THREE.CatmullRomCurve3([
@@ -858,7 +858,7 @@ export function streetLamp() {
   add(g, ball(0.085, 8), bow, 0, 2.38, 0.24, false).scale.set(1.5, 0.85, 0.7);
   add(g, ball(0.045, 8), goldMat, -0.14, 2.26, 0.16, false);
   add(g, ball(0.045, 8), goldMat, 0.14, 2.26, 0.16, false);
-  if (!isLowEndDevice) halo(g, "#ffcb6e", 3.0, 0, 2.9, 0, 0.65);
+  halo(g, "#ffcb6e", 3.0, 0, 2.9, 0, 0.65);
   pool(g, "#ffc060", 7.8, 7.8, 0, 0, 0.48);
   return g;
 }
@@ -993,9 +993,9 @@ export function nameBoard(brand = "BCOPZ") {
     alphaTest: 0.35,
     side: THREE.DoubleSide,
     roughness: 0.22,
-    metalness: isLowEndDevice ? 0.36 : 0.82,
+    metalness: isLowEndDevice ? 0.78 : 0.82,
     emissive: new THREE.Color("#6e4710"),
-    emissiveIntensity: isLowEndDevice ? 0.38 : 0.28,
+    emissiveIntensity: 0.28,
     envMapIntensity: 2.2
   });
   const wordBackMat = new THREE.MeshStandardMaterial({
@@ -1003,13 +1003,13 @@ export function nameBoard(brand = "BCOPZ") {
     alphaTest: 0.35,
     side: THREE.DoubleSide,
     roughness: 0.34,
-    metalness: isLowEndDevice ? 0.28 : 0.68,
+    metalness: isLowEndDevice ? 0.64 : 0.68,
     emissive: new THREE.Color("#3a2206"),
-    emissiveIntensity: isLowEndDevice ? 0.28 : 0.22,
+    emissiveIntensity: 0.22,
     envMapIntensity: 1.45
   });
   const wordGeo = new THREE.PlaneGeometry(4.4, 1.3);
-  const layers = isLowEndDevice ? 4 : 8;
+  const layers = isLowEndDevice ? 7 : 10;
   const stepZ = layers > 1 ? 0.22 / (layers - 1) : 0;
   for (let i = 0; i < layers; i++) {
     const isFace = i === layers - 1 || i === 0;
@@ -1236,7 +1236,7 @@ export function frozenLakes() {
     const lanX = dx - lk.dockDir * 1.7;
     add(sub, tube(0.06, 0.08, 1.15, 8), wood, lanX, 0.75, 0.72, false);
     add(sub, ball(0.12, 8), lanternGlow, lanX, 1.38, 0.72, false);
-    if (!isLowEndDevice) halo(sub, "#ffd678", 1.8, lanX, 1.38, 0.72, 0.52);
+    halo(sub, "#ffd678", 1.8, lanX, 1.38, 0.72, 0.52);
 
     g.add(sub);
   }

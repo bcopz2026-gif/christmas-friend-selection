@@ -99,7 +99,7 @@ class WorldEngine {
       this.renderer = new THREE.WebGLRenderer({
         canvas,
         stencil: false,
-        antialias: !this.lowEnd,
+        antialias: true,
         precision: "highp",
         powerPreference: "high-performance"
       });
@@ -108,10 +108,10 @@ class WorldEngine {
       this.layer.innerHTML = '<p class="no-webgl">3D graphics are not available in this browser. You can still use “Random Pick” and the roster.</p>';
       return;
     }
-    this.quality = this.lowEnd ? 0 : (this.mobile ? 1 : 2);
+    this.quality = this.lowEnd ? 1 : (this.mobile ? 1 : 2);
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
-    this.renderer.shadowMap.enabled = !this.lowEnd;
+    this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this._shadowFrame = 2;
@@ -167,8 +167,8 @@ class WorldEngine {
     }));
     scene.add(this.sky);
 
-    const ribbonCount = this.lowEnd ? 1 : 3;
-    const ribbonSegs = this.lowEnd ? 28 : 96;
+    const ribbonCount = this.lowEnd ? 2 : 4;
+    const ribbonSegs = this.lowEnd ? 40 : 120;
     this._ribbons = [];
     for (let i = 0; i < ribbonCount; i++) {
       const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(250, 38, ribbonSegs, 1), new THREE.ShaderMaterial({
@@ -192,7 +192,7 @@ class WorldEngine {
       p.frustumCulled = false; scene.add(p);
       return p;
     };
-    points(this.lowEnd ? 320 : this.mobile ? 800 : 1500, () => { const a = rand(0, 6.283), y = Math.pow(Math.random(), 1.15) * 0.9 + 0.08, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(170); },
+    points(this.lowEnd ? 600 : this.mobile ? 800 : 1500, () => { const a = rand(0, 6.283), y = Math.pow(Math.random(), 1.15) * 0.9 + 0.08, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(170); },
       new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: u,
         vertexShader: "attribute float seed; uniform float time,scale; varying float a; void main(){ a=.42+.58*sin(time*(1.+seed*3.)+seed*40.); gl_PointSize=(1.1+seed*seed*2.8)*scale; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
@@ -200,7 +200,7 @@ class WorldEngine {
       }));
 
     // Crisp subtle snowfall sparkles (kept light & clear of camera lens)
-    const snowCfg = this.lowEnd ? [[48, 0.055, 0.6]] : (this.mobile ? [[130, 0.045, 0.55], [70, 0.075, 0.85]] : [[240, 0.045, 0.55], [130, 0.075, 0.85]]);
+    const snowCfg = this.lowEnd ? [[80, 0.055, 0.6]] : (this.mobile ? [[130, 0.045, 0.55], [70, 0.075, 0.85]] : [[240, 0.045, 0.55], [130, 0.075, 0.85]]);
     this.snow = snowCfg.map(([count, size, speed]) =>
       points(count, () => V(rand(-28, 28), rand(0, 20), rand(-20, 14)), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: u.time, scale: u.scale, size: { value: size }, speed: { value: speed } },
@@ -357,22 +357,21 @@ class WorldEngine {
     c.screenSpacePanning = true;
     c.addEventListener("start", () => (this.flight = null));
 
-    if (!this.lowEnd) {
-      const env = new THREE.Scene();
-      env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide })));
-      for (const [color, k, x, y, z, r] of [["#ffd68a", 7, 8, 6, 8, 2.8], ["#7fe0ff", 5.5, -10, 10, 2, 3.2], ["#ffe4b8", 5, -4, 2, -12, 2.2], ["#ff9eb8", 3.5, 14, 4, -8, 2.0]]) {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
-        m.position.set(x, y, z); env.add(m);
-      }
-      const pm = new THREE.PMREMGenerator(this.renderer);
-      this._envTex = pm.fromScene(env, 0.04).texture;
-      this.scene.environment = this._envTex;
-      this.scene.environmentIntensity = 0.78;
-      pm.dispose();
-    } else {
-      this._envTex = null;
-      this.scene.environment = null;
+    const env = new THREE.Scene();
+    const envSphere = new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide }));
+    env.add(envSphere);
+    const envBalls = [];
+    for (const [color, k, x, y, z, r] of [["#ffd68a", 7, 8, 6, 8, 2.8], ["#7fe0ff", 5.5, -10, 10, 2, 3.2], ["#ffe4b8", 5, -4, 2, -12, 2.2], ["#ff9eb8", 3.5, 14, 4, -8, 2.0]]) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
+      m.position.set(x, y, z); env.add(m); envBalls.push(m);
     }
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    this._envTex = pm.fromScene(env, 0.04).texture;
+    this.scene.environment = this._envTex;
+    this.scene.environmentIntensity = 0.78;
+    pm.dispose();
+    envSphere.geometry.dispose(); envSphere.material.dispose();
+    for (const m of envBalls) { m.geometry.dispose(); m.material.dispose(); }
   }
 
   _syncPixelRatio() {
@@ -380,13 +379,11 @@ class WorldEngine {
     const w = this.canvas.clientWidth || window.innerWidth || 1280;
     const h = this.canvas.clientHeight || window.innerHeight || 720;
     const largeScreen = w * h > 2600000;
-    const cap = this.quality < 0
-      ? 0.88
-      : this.lowEnd
-        ? (this.quality === 0 ? 1.0 : 1.15)
-        : this.mobile
-          ? (this.quality === 2 ? 1.75 : this.quality === 1 ? 1.5 : 1.15)
-          : (this.quality === 2 ? (largeScreen ? 1.5 : 1.75) : this.quality === 1 ? 1.4 : 1.15);
+    const cap = this.lowEnd
+      ? (this.quality <= 0 ? 1.0 : 1.15)
+      : this.mobile
+        ? (this.quality === 2 ? 1.75 : this.quality === 1 ? 1.5 : 1.15)
+        : (this.quality === 2 ? (largeScreen ? 1.5 : 1.75) : this.quality === 1 ? 1.4 : 1.15);
     this.pixelRatio = Math.min(dpr, cap);
     this.renderer.setPixelRatio(this.pixelRatio);
   }
@@ -396,15 +393,15 @@ class WorldEngine {
     this._syncPixelRatio();
     this.renderer.shadowMap.enabled = q > 0;
     this.sun.castShadow = q > 0;
-    const size = this.mobile ? 1024 : (q === 2 ? 1536 : 1024);
+    const size = this.lowEnd || this.mobile ? 1024 : (q === 2 ? 1536 : 1024);
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     }
     this.renderer.shadowMap.needsUpdate = true;
-    this.scene.environment = q <= 0 ? null : this._envTex;
+    this.scene.environment = this._envTex;
     this.snow.forEach((p, idx) => { p.visible = q >= 0 && (idx === 0 || q > 0); });
-    if (this._ribbons) this._ribbons.forEach((r) => { r.visible = q >= 0; });
+    if (this._ribbons) this._ribbons.forEach((r) => { r.visible = true; });
     this._resize(preserveCamera);
   }
 
@@ -739,7 +736,8 @@ class WorldEngine {
 
   start() {
     if (!this.renderer) return;
-    const maxQuality = this.lowEnd ? 0 : 2;
+    const maxQuality = this.lowEnd ? 1 : 2;
+    const shadowStride = this.lowEnd ? 6 : 3;
     let last = performance.now(), frames = 0, since = last, lowStreak = 0, highStreak = 0;
     const resetWindow = (now = performance.now()) => { frames = 0; since = now; lowStreak = 0; highStreak = 0; };
     document.addEventListener("visibilitychange", () => resetWindow());
@@ -749,7 +747,7 @@ class WorldEngine {
       if (now - last > 300 || document.hidden) { frames = 0; since = now; last = now; }
       else last = now;
       this.update(dt);
-      if (this.sun.castShadow && (this._shadowFrame = (this._shadowFrame + 1) % 3) === 0) {
+      if (this.sun.castShadow && (this._shadowFrame = (this._shadowFrame + 1) % shadowStride) === 0) {
         this.renderer.shadowMap.needsUpdate = true;
       }
       this.renderer.render(this.scene, this.camera);
@@ -758,15 +756,14 @@ class WorldEngine {
         return;
       }
       frames++;
-      if (now - since > 1100) {
+      if (now - since > 1200) {
         const fps = (frames * 1000) / (now - since);
         frames = 0; since = now;
-        const dropThreshold = !this.mobile && this.quality === 2 ? 44 : (this.quality === 0 ? 28 : 34);
-        const recoverThreshold = !this.mobile && this.quality === 1 ? 56 : 50;
+        const dropThreshold = !this.mobile && this.quality === 2 ? 44 : 26;
+        const recoverThreshold = !this.mobile && this.quality === 1 ? 54 : 46;
         if (fps < dropThreshold) {
           highStreak = 0;
-          const needed = fps < 24 ? 1 : 2;
-          if (++lowStreak >= needed && this.quality > -1) {
+          if (++lowStreak >= 2 && this.quality > 0) {
             this.quality--;
             lowStreak = 0;
             this._applyQuality(true);

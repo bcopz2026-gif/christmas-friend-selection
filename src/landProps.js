@@ -23,18 +23,18 @@ function paint(geo, color, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0]) 
   return g;
 }
 
-const seg = (s) => (isLowEndDevice ? Math.max(6, Math.round(s * 0.6)) : s);
+const seg = (s) => (isLowEndDevice ? Math.max(8, Math.round(s * 0.75)) : s);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const ball = (r, s = 18) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(5, Math.round(n * 0.8))); };
+const ball = (r, s = 18) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(6, Math.round(n * 0.8))); };
 const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, seg(s));
 const cone = (r, h, s = 16) => new THREE.ConeGeometry(r, h, seg(s));
-const ring = (r, t, s = 22) => new THREE.TorusGeometry(r, t, isLowEndDevice ? 6 : 10, seg(s));
+const ring = (r, t, s = 22) => new THREE.TorusGeometry(r, t, isLowEndDevice ? 8 : 10, seg(s));
 
 const softMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.5, metalness: 0.08, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.012, envMapIntensity: 1.2
 });
 const shinyMat = new THREE.MeshStandardMaterial({
-  vertexColors: true, roughness: 0.16, metalness: isLowEndDevice ? 0.36 : 0.86, envMapIntensity: 1.9
+  vertexColors: true, roughness: 0.14, metalness: 0.86, envMapIntensity: 1.9
 });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
@@ -42,6 +42,7 @@ function flush(parent, buckets) {
   for (const [mat, list] of buckets) {
     if (!list.length) continue;
     const m = new THREE.Mesh(mergeGeometries(list), mat);
+    list.forEach((g) => g.dispose());
     m.castShadow = mat !== glowMat;
     m.receiveShadow = mat !== glowMat;
     parent.add(m);
@@ -273,7 +274,7 @@ function makeGroundTrain() {
       );
       glw.push(paint(ball(0.12, 10), "#fff2b2", [0, 0.52, 0.78]));
       glw.push(paint(box(0.62, 0.24, 0.04), "#ffe08c", [0, 0.7, -0.36]));
-      if (!isLowEndDevice) halo(g, "#ffe28a", 2.4, 0, 0.55, 0.95, 0.55);
+      halo(g, "#ffe28a", 2.4, 0, 0.55, 0.95, 0.55);
     } else {
       sld.push(
         paint(box(0.72, 0.54, 1.15), col, [0, 0.38, 0]),
