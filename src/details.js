@@ -110,7 +110,7 @@ export function createDetails(scene) {
 
   // 1) Flowing dark-marble & gold inlay pathways
   const tex = inlayTexture();
-  const inlay = new THREE.Mesh(new THREE.CircleGeometry(30.5, 72), new THREE.MeshStandardMaterial({
+  const inlay = new THREE.Mesh(new THREE.CircleGeometry(30.5, isLowEndDevice ? 48 : 72), new THREE.MeshStandardMaterial({
     map: tex, emissiveMap: tex, emissive: "#ffffff", emissiveIntensity: 0.22, transparent: true, depthWrite: false,
     roughness: 0.16, metalness: 0.25, envMapIntensity: 1.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
   }));
@@ -161,16 +161,18 @@ export function createDetails(scene) {
   group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segPts), lineMat));
   const palette = ["#ffd88a", "#fff4d8", "#ffa8c4", "#9fe8ff"];
   group.add(twinkle(bulbPos.length, (i) => bulbPos[i], (i) => palette[i % 4], 0.5, uni));
-  for (let i = 0; i < N; i += 3) halo(group, "#ffcf7a", 2.4, spots[i].x, 1.68, spots[i].z, 0.35);
+  if (!isLowEndDevice) {
+    for (let i = 0; i < N; i += 3) halo(group, "#ffcf7a", 2.4, spots[i].x, 1.68, spots[i].z, 0.35);
+  }
 
   // 4) Micro glints scattered across the polished floor
-  group.add(twinkle(isLowEndDevice ? 80 : isMobileDevice ? 220 : 650, () => {
+  group.add(twinkle(isLowEndDevice ? 60 : isMobileDevice ? 220 : 650, () => {
     const a = r(0, 6.283), d = Math.sqrt(r()) * 28;
     return new THREE.Vector3(Math.cos(a) * d, 0.07, CZ + Math.sin(a) * d);
   }, (i) => (i % 3 ? "#ffe9b0" : "#bfe6ff"), 0.22, uni));
 
   // 5) Drifting golden fireflies rising around the crystal citadel
-  const fly = twinkle(isLowEndDevice ? 24 : isMobileDevice ? 48 : 120, () => new THREE.Vector3(r(-9, 9), r(1, 15), -10.8 + r(-5, 5)), "#ffe08a", 0.34, uni);
+  const fly = twinkle(isLowEndDevice ? 18 : isMobileDevice ? 48 : 120, () => new THREE.Vector3(r(-9, 9), r(1, 15), -10.8 + r(-5, 5)), "#ffe08a", 0.34, uni);
   group.add(fly);
 
   return {

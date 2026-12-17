@@ -1028,7 +1028,7 @@ export function createChristmasCity(scene) {
   trainCars.forEach((c) => group.add(c));
 
   // 9) Floating Warm Sky Lanterns drifting gently in the starry night sky
-  const lanternCount = isLowEndDevice ? 10 : 24;
+  const lanternCount = isLowEndDevice ? 8 : 24;
   const skyLanterns = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.28, 0.2, 0.52, 10),
     new THREE.MeshBasicMaterial({ color: "#ffd884" }),
@@ -1058,8 +1058,17 @@ export function createChristmasCity(scene) {
   const trainPos = new THREE.Vector3();
   const trainAhead = new THREE.Vector3();
 
+  const keepDynamic = [
+    tower.bell, tower.star, tower.handMin,
+    gearWheel, ferris.wheel, carousel.rotor, windmill.blades,
+    ...animated.lanterns, ...animated.treeStars,
+    ...animated.snowmen.map((s) => s.mesh),
+    ...trainCars
+  ];
+
   return {
     group,
+    keepDynamic,
     obstacles,
     update(t) {
       if (animated.clockTower) {
@@ -1113,16 +1122,18 @@ export function createChristmasCity(scene) {
         car.position.copy(trainPos);
         car.lookAt(trainAhead);
       });
-      // Animate floating sky lanterns
-      lanternSpecs.forEach((l, i) => {
-        const y = 7 + ((l.baseY + t * l.speed) % 24);
-        dummy.position.set(l.x + Math.sin(t * 0.5 + l.phase) * 1.1, y, l.z);
-        dummy.rotation.set(Math.sin(t * 0.8 + l.phase) * 0.06, t * 0.3 + l.phase, Math.cos(t * 0.7 + l.phase) * 0.06);
-        dummy.scale.setScalar(0.85 + 0.15 * Math.sin(t * 2 + l.phase));
-        dummy.updateMatrix();
-        skyLanterns.setMatrixAt(i, dummy.matrix);
-      });
-      skyLanterns.instanceMatrix.needsUpdate = true;
+      // Animate floating sky lanterns (throttled on low-end 4GB RAM Windows/mobile)
+      if (!isLowEndDevice || (Math.floor(t * 15) & 1) === 0) {
+        lanternSpecs.forEach((l, i) => {
+          const y = 7 + ((l.baseY + t * l.speed) % 24);
+          dummy.position.set(l.x + Math.sin(t * 0.5 + l.phase) * 1.1, y, l.z);
+          dummy.rotation.set(Math.sin(t * 0.8 + l.phase) * 0.06, t * 0.3 + l.phase, Math.cos(t * 0.7 + l.phase) * 0.06);
+          dummy.scale.setScalar(0.85 + 0.15 * Math.sin(t * 2 + l.phase));
+          dummy.updateMatrix();
+          skyLanterns.setMatrixAt(i, dummy.matrix);
+        });
+        skyLanterns.instanceMatrix.needsUpdate = true;
+      }
     }
   };
 }

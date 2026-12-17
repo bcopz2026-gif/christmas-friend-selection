@@ -9,13 +9,8 @@ export const isMobileDevice =
 
 export const isLowEndDevice =
   (typeof navigator !== "undefined" &&
-    ((typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 2) ||
-      (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2) ||
-      (isMobileDevice &&
-        typeof navigator.hardwareConcurrency === "number" &&
-        navigator.hardwareConcurrency <= 4 &&
-        typeof navigator.deviceMemory === "number" &&
-        navigator.deviceMemory <= 3))) ||
+    ((typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 4) ||
+      (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4))) ||
   (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 let seed = 7;
@@ -35,7 +30,7 @@ export function canvasTexture(w, h, draw, srgb = true) {
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
-  t.anisotropy = isLowEndDevice ? 4 : isMobileDevice ? 8 : 16;
+  t.anisotropy = isLowEndDevice ? 2 : isMobileDevice ? 4 : 8;
   return t;
 }
 
@@ -107,9 +102,10 @@ export function mergeStatic(group, keep = []) {
   group.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || keep.includes(o) || Array.isArray(o.material)) return;
     for (let p = o; p && p !== group; p = p.parent) if (keep.includes(p)) return;
-    const key = `${o.material.uuid}${o.castShadow}`;
+    const g0 = o.geometry;
+    const key = `${o.material.uuid}_${o.castShadow}_${!!g0.attributes.color}_${!!g0.attributes.uv}_${!!g0.attributes.normal}`;
     if (!buckets.has(key)) buckets.set(key, { material: o.material, shadow: o.castShadow, list: [] });
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const g = g0.index ? g0.toNonIndexed() : g0.clone();
     buckets.get(key).list.push(g.applyMatrix4(inverse.clone().multiply(o.matrixWorld)));
     used.push(o);
   });
@@ -214,7 +210,7 @@ function addDetailedTree(parent, x, y, z, s, trunkCol, foliageCols, glowCol) {
     add(g, ball(rad, 12), mats[i % mats.length], Math.cos(a) * ring, py, Math.sin(a) * ring, false);
     if (i % 2 === 0) add(g, ball(0.055, 8), bulbMat, Math.cos(a) * (ring + 0.15), py - 0.1, Math.sin(a) * (ring + 0.15), false);
   }
-  halo(g, glowCol, 3.6, 0, 2.5, 0, 0.42);
+  if (!isLowEndDevice) halo(g, glowCol, 3.6, 0, 2.5, 0, 0.42);
   parent.add(g);
   return g;
 }
@@ -297,14 +293,14 @@ export function ground() {
   };
 
   const map = canvasTexture(2048, 2048, draw(false));
-  const roughnessMap = canvasTexture(1024, 1024, draw(true), false);
+  const roughnessMap = isLowEndDevice ? null : canvasTexture(1024, 1024, draw(true), false);
   const mat = new THREE.MeshStandardMaterial({
     map,
     roughnessMap,
-    bumpMap: isLowEndDevice ? null : roughnessMap,
+    bumpMap: roughnessMap,
     bumpScale: 0.28,
-    roughness: 0.19,
-    metalness: 0.16,
+    roughness: isLowEndDevice ? 0.24 : 0.19,
+    metalness: 0.15,
     transparent: false,
     envMapIntensity: 1.68
   });
