@@ -698,15 +698,7 @@ class WorldEngine {
         this.onPropInteract("sky");
       }
     });
-    c.addEventListener("pointerleave", () => { this.pointer = null; this._hoveredProp = null; });
-    c.addEventListener("dblclick", (e) => {
-      const [x, y] = local(e);
-      if (this._pickSanta(x, y)) return;
-      if (this.camera.position.distanceTo(this.controls.target) < this.home.pos.distanceTo(this.home.target) * 0.8) return this.resetCamera();
-      const hit = this._rayFrom(x, y).intersectObjects(this.proxies, false)[0]?.point
-        || this.ray.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), -1), new THREE.Vector3());
-      if (hit && hit.length() < 30) this._flyTo(hit, 14);
-    });
+    c.addEventListener("pointerleave", () => { this.pointer = null; });
     c.addEventListener("webglcontextlost", (e) => e.preventDefault());
     c.addEventListener("webglcontextrestored", () => location.reload());
 
@@ -923,16 +915,13 @@ class WorldEngine {
 
     if (!this.pointer) {
       if (this.hovered) { this.hovered = null; this.onHoverSanta(null); }
-      this._hoveredProp = null;
     } else if (this._pointerDirty || t - this._lastSantaCheck > 0.075) {
       this._pointerDirty = false;
       this._lastSantaCheck = t;
       const hovered = this._pickSanta(this.pointer.x, this.pointer.y);
       if (hovered !== this.hovered) { this.hovered = hovered; this.onHoverSanta(hovered); }
-      this._hoveredProp = hovered ? null : this._pickProp(this.pointer.x, this.pointer.y);
     }
-    const prop = this._hoveredProp;
-    const cur = this.hovered || prop ? "pointer" : "grab";
+    const cur = this.hovered ? "pointer" : "grab";
     if (this._lastCursor !== cur) {
       this._lastCursor = cur;
       this.canvas.style.cursor = cur;
@@ -1047,10 +1036,10 @@ class WorldEngine {
     });
     if (Math.random() < dt * (this.mobile ? 3.5 : 7)) this.fx.emit(V(rand(-this.bounds.hw, this.bounds.hw), rand(0.4, 3.5), rand(-3, 10)), V(rand(-0.2, 0.2), rand(-0.05, 0.25), rand(-0.2, 0.2)), Math.random() < 0.5 ? "#ffe39a" : "#9ceaff", 0.11, rand(1.5, 3.5));
     this.fx.update(dt);
-    this._updateTags(prop);
+    this._updateTags();
   }
 
-  _updateTags(prop) {
+  _updateTags() {
     let n = 0;
     const show = (text, world, kind) => {
       const p = this._screen(world);
@@ -1075,10 +1064,6 @@ class WorldEngine {
       const text = done && person && (this.showNameTags || hot) ? `✓ ${person.name}` : `Santa #${String(s.santaIndex).padStart(2, "0")}`;
       this._tmpB.set(s.x, (s.y || 0) + 1.95 * s.size, s.z);
       show(text, this._tmpB, done ? "done" : hot || found ? "hot" : "");
-    }
-    if (prop) {
-      this._tmpB.set(prop.position.x, prop.position.y + 2, prop.position.z);
-      show(prop.userData.label, this._tmpB, "prop");
     }
     for (let i = n; i < this.tags.length; i++) {
       const el = this.tags[i];
