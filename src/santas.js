@@ -15,10 +15,10 @@ export function paint(geo, color, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 
   return g;
 }
 
-const seg = (s) => (isLowEndDevice ? Math.max(8, Math.round(s * 0.68)) : isMobileDevice ? Math.max(10, Math.round(s * 0.85)) : s);
-const ball = (r, s = 24) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(6, Math.round(n * 0.78))); };
+const seg = (s) => (isLowEndDevice ? Math.max(6, Math.round(s * 0.48)) : isMobileDevice ? Math.max(8, Math.round(s * 0.78)) : s);
+const ball = (r, s = 24) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(5, Math.round(n * 0.74))); };
 const tube = (a, b, h, s = 20) => new THREE.CylinderGeometry(a, b, h, seg(s));
-const ring = (r, t, s = 30) => new THREE.TorusGeometry(r, t, isLowEndDevice ? 8 : 12, seg(s));
+const ring = (r, t, s = 30) => new THREE.TorusGeometry(r, t, isLowEndDevice ? 6 : 10, seg(s));
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const flat = [Math.PI / 2, 0, 0];
 const RED = "#d41727", RED_DARK = "#a30f1c", WHITE = "#fdfbf7", FUR = "#f7f4ee", BLACK = "#1b1411", SKIN = "#f7c29e";
@@ -33,12 +33,14 @@ function parts() {
     paint(ring(0.195, 0.056), WHITE, [0, 1.04, 0], [1, 1, 1], flat)
   ];
   // Scalloped plush fur puffs around coat hem & collar
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
+  const hemCount = isLowEndDevice ? 8 : 14;
+  for (let i = 0; i < hemCount; i++) {
+    const a = (i / hemCount) * Math.PI * 2;
     torso.push(paint(ball(0.072, 10), FUR, [Math.cos(a) * 0.38, 0.45, Math.sin(a) * 0.35], [1, 0.82, 1]));
   }
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
+  const collarCount = isLowEndDevice ? 6 : 10;
+  for (let i = 0; i < collarCount; i++) {
+    const a = (i / collarCount) * Math.PI * 2;
     torso.push(paint(ball(0.056, 10), FUR, [Math.cos(a) * 0.19, 1.03, Math.sin(a) * 0.19], [1, 0.8, 1]));
   }
 
@@ -71,7 +73,6 @@ function parts() {
     paint(ball(0.07, 14), WHITE, [0.068, 1.165, 0.252], [1.4, 0.62, 0.72], [0, 0, -0.28]),
     // Nose + rosy cheeks + ears
     paint(ball(0.052, 14), "#eb7e70", [0, 1.215, 0.272]),
-    paint(ball(0.015, 8), "#ffd4cc", [0.014, 1.23, 0.315]),
     paint(ball(0.048, 12), "#f48f88", [-0.148, 1.215, 0.195], [1, 0.78, 0.5]),
     paint(ball(0.048, 12), "#f48f88", [0.148, 1.215, 0.195], [1, 0.78, 0.5]),
     paint(ball(0.042, 10), SKIN, [-0.25, 1.24, 0.01], [0.7, 1.1, 0.8]),
@@ -79,27 +80,26 @@ function parts() {
     // Back hair + hat + fur brim puffs + holly sprig & gold hat bell
     paint(ball(0.155, 18), WHITE, [0, 1.19, -0.14], [1.55, 1, 0.9]),
     paint(ring(0.22, 0.056), WHITE, [0, 1.37, -0.01], [1, 1, 1], [Math.PI / 2 - 0.12, 0, 0]),
-    paint(new THREE.ConeGeometry(0.225, 0.27, 24), RED, [0, 1.5, -0.03], [1, 1, 1], [-0.12, 0, -0.08]),
-    paint(new THREE.ConeGeometry(0.115, 0.27, 20), RED, [0.09, 1.62, -0.06], [1, 1, 1], [0, 0, -1.2]),
+    paint(new THREE.ConeGeometry(0.225, 0.27, seg(24)), RED, [0, 1.5, -0.03], [1, 1, 1], [-0.12, 0, -0.08]),
+    paint(new THREE.ConeGeometry(0.115, 0.27, seg(20)), RED, [0.09, 1.62, -0.06], [1, 1, 1], [0, 0, -1.2]),
     paint(ball(0.078, 16), WHITE, [0.225, 1.6, -0.06]),
     // Holly leaves & berries on hat brim + golden wire-rim reading spectacles
     paint(ball(0.032, 10), "#1f6b45", [-0.17, 1.4, 0.16], [1.6, 0.6, 0.9], [0.2, 0, 0.4]),
     paint(ball(0.032, 10), "#277d52", [-0.13, 1.43, 0.17], [1.6, 0.6, 0.9], [0.2, 0, -0.3]),
     paint(ball(0.02, 8), "#e63946", [-0.15, 1.41, 0.195]),
-    paint(ball(0.018, 8), "#e63946", [-0.125, 1.39, 0.20]),
     paint(ring(0.052, 0.009, 16), "#f2cb79", [-0.085, 1.27, 0.26]),
     paint(ring(0.052, 0.009, 16), "#f2cb79", [0.085, 1.27, 0.26]),
     paint(box(0.07, 0.012, 0.012), "#f2cb79", [0, 1.275, 0.265])
   ];
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
+  const brimCount = isLowEndDevice ? 7 : 12;
+  for (let i = 0; i < brimCount; i++) {
+    const a = (i / brimCount) * Math.PI * 2;
     head.push(paint(ball(0.052, 10), FUR, [Math.cos(a) * 0.22, 1.37 + Math.sin(a) * 0.02, Math.sin(a) * 0.22 - 0.01]));
   }
   for (const x of [-0.085, 0.085]) {
     head.push(
       paint(ball(0.038, 12), "#1d1410", [x, 1.275, 0.232]),
       paint(ball(0.013, 8), "#ffffff", [x + 0.012, 1.292, 0.267]),
-      paint(ball(0.008, 6), "#ffffff", [x - 0.01, 1.268, 0.264]),
       paint(ball(0.044, 12), WHITE, [x, 1.334, 0.226], [1.35, 0.45, 0.62])
     );
   }
@@ -141,7 +141,7 @@ function parts() {
 
 export function createSantaMeshes(scene) {
   const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.54, metalness: 0.05, envMapIntensity: 1.05 });
-  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: isLowEndDevice ? 0.58 : 0.88, envMapIntensity: 1.85 });
+  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: isLowEndDevice ? 0.36 : 0.88, emissive: "#5e410d", emissiveIntensity: isLowEndDevice ? 0.32 : 0.05, envMapIntensity: 1.85 });
   const p = parts(), meshes = {};
   for (const [name, list] of Object.entries(p)) {
     const pair = name === "arm" || name === "leg" ? 2 : 1;
@@ -193,9 +193,10 @@ export function createSantaMeshes(scene) {
       rig.sack.rotation.set(-0.15, 0, climbCycle * 0.14);
     } else {
       const stride = s.moving ? 0.65 : 0;
-      body.position.y = s.moving ? Math.abs(walkCos) * 0.075 : Math.sin(t * 2.2 + i) * 0.014;
+      const pid = s.santaIndex || i;
+      body.position.y = s.moving ? Math.abs(walkCos) * 0.075 : Math.sin(t * 2.2 + pid) * 0.014;
       body.rotation.set(s.moving ? 0.06 : 0, 0, walk * 0.06);
-      rig.head.rotation.set(s.moving ? -0.02 : Math.sin(t * 1.5 + i) * 0.04, s.moving ? 0 : Math.sin(t * 0.9 + i * 2) * 0.16, -walk * 0.04);
+      rig.head.rotation.set(s.moving ? -0.02 : Math.sin(t * 1.5 + pid) * 0.04, s.moving ? 0 : Math.sin(t * 0.9 + pid * 2) * 0.16, -walk * 0.04);
       rig.legL.rotation.x = walk * stride;
       rig.legR.rotation.x = -walk * stride;
       rig.armL.rotation.set(-walk * 0.58, 0, -0.24);

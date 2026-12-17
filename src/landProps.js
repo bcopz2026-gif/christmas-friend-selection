@@ -1,7 +1,7 @@
 // Interactive Moving & Funny Land Objects: Ground Choo-Choo Train, Belly-Sliding Penguins, Prancing Reindeer, Runaway Gift Boxes, Wind-Up Nutcrackers & Bouncing Baubles.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { halo, isMobileDevice, microBump } from "./scenery.js";
+import { halo, isLowEndDevice, isMobileDevice, microBump } from "./scenery.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -23,17 +23,18 @@ function paint(geo, color, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0]) 
   return g;
 }
 
+const seg = (s) => (isLowEndDevice ? Math.max(6, Math.round(s * 0.6)) : s);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const ball = (r, s = 18) => new THREE.SphereGeometry(r, s, Math.round(s * 0.8));
-const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
-const cone = (r, h, s = 16) => new THREE.ConeGeometry(r, h, s);
-const ring = (r, t, s = 22) => new THREE.TorusGeometry(r, t, 10, s);
+const ball = (r, s = 18) => { const n = seg(s); return new THREE.SphereGeometry(r, n, Math.max(5, Math.round(n * 0.8))); };
+const tube = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, seg(s));
+const cone = (r, h, s = 16) => new THREE.ConeGeometry(r, h, seg(s));
+const ring = (r, t, s = 22) => new THREE.TorusGeometry(r, t, isLowEndDevice ? 6 : 10, seg(s));
 
 const softMat = new THREE.MeshStandardMaterial({
-  vertexColors: true, roughness: 0.5, metalness: 0.08, bumpMap: microBump, bumpScale: 0.012, envMapIntensity: 1.2
+  vertexColors: true, roughness: 0.5, metalness: 0.08, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.012, envMapIntensity: 1.2
 });
 const shinyMat = new THREE.MeshStandardMaterial({
-  vertexColors: true, roughness: 0.14, metalness: 0.86, envMapIntensity: 1.9
+  vertexColors: true, roughness: 0.16, metalness: isLowEndDevice ? 0.36 : 0.86, envMapIntensity: 1.9
 });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
@@ -272,7 +273,7 @@ function makeGroundTrain() {
       );
       glw.push(paint(ball(0.12, 10), "#fff2b2", [0, 0.52, 0.78]));
       glw.push(paint(box(0.62, 0.24, 0.04), "#ffe08c", [0, 0.7, -0.36]));
-      halo(g, "#ffe28a", 2.4, 0, 0.55, 0.95, 0.55);
+      if (!isLowEndDevice) halo(g, "#ffe28a", 2.4, 0, 0.55, 0.95, 0.55);
     } else {
       sld.push(
         paint(box(0.72, 0.54, 1.15), col, [0, 0.38, 0]),
@@ -291,7 +292,8 @@ function makeGroundTrain() {
     flush(g, [[softMat, sld], [shinyMat, shn], [glowMat, glw]]);
     return g;
   };
-  cars.push(makePart(true, "#d62828"), makePart(false, "#1f7a4c"), makePart(false, "#2b6cb0"));
+  cars.push(makePart(true, "#d62828"), makePart(false, "#1f7a4c"));
+  if (!isLowEndDevice) cars.push(makePart(false, "#2b6cb0"));
   return cars;
 }
 
@@ -366,13 +368,14 @@ export function createLandObjects(scene) {
     }
   });
 
-  // 2) 4 Waddling & Belly-Sliding Penguins
-  const penguins = [
+  // 2) Waddling & Belly-Sliding Penguins
+  const penguinSpecs = [
     { cx: -6.2, cz: 7.4, rx: 3.2, rz: 2.0, speed: 0.42, phase: 0.2, scarf: "#ff595e" },
     { cx: 6.4,  cz: 7.2, rx: 3.0, rz: 2.2, speed: -0.38, phase: 1.7, scarf: "#4cc9f0" },
     { cx: -8.2, cz: 2.0, rx: 2.4, rz: 2.8, speed: 0.36, phase: 3.1, scarf: "#ffd166" },
     { cx: 8.2,  cz: 2.2, rx: 2.4, rz: 2.6, speed: -0.4, phase: 4.5, scarf: "#80ed99" }
-  ].map((spec, idx) => {
+  ];
+  const penguins = (isLowEndDevice ? penguinSpecs.slice(0, 2) : penguinSpecs).map((spec, idx) => {
     const p = makePenguin(spec.scarf);
     group.add(p.root);
     const st = { ...spec, ...p, flip: 0, slide: 0, pos: V(spec.cx, 0, spec.cz) };
@@ -387,11 +390,12 @@ export function createLandObjects(scene) {
     return st;
   });
 
-  // 3) 2 Prancing Mini Reindeer
-  const reindeer = [
+  // 3) Prancing Mini Reindeer
+  const reindeerSpecs = [
     { cx: -10.8, cz: 10.6, rx: 2.1, rz: 1.5, speed: 0.55, phase: 0.5, nose: "#ff4d6d" },
     { cx: 10.8,  cz: 10.6, rx: 2.1, rz: 1.5, speed: -0.52, phase: 2.4, nose: "#ffe082" }
-  ].map((spec, idx) => {
+  ];
+  const reindeer = (isLowEndDevice ? reindeerSpecs.slice(0, 1) : reindeerSpecs).map((spec, idx) => {
     const r = makeReindeer(spec.nose);
     group.add(r.root);
     const st = { ...spec, ...r, leap: 0, pos: V(spec.cx, 0, spec.cz) };
@@ -405,11 +409,12 @@ export function createLandObjects(scene) {
     return st;
   });
 
-  // 4) 2 Runaway Wiggling Gift Boxes with Boots
-  const gifts = [
+  // 4) Runaway Wiggling Gift Boxes with Boots
+  const giftSpecs = [
     { cx: -3.8, cz: 9.2, rx: 2.4, rz: 1.4, speed: 0.68, phase: 1.1, col: "#e63946" },
     { cx: 3.8,  cz: 9.4, rx: 2.4, rz: 1.4, speed: -0.64, phase: 3.8, col: "#2a9d8f" }
-  ].map((spec, idx) => {
+  ];
+  const gifts = (isLowEndDevice ? giftSpecs.slice(0, 1) : giftSpecs).map((spec, idx) => {
     const g = makeRunawayGift(spec.col);
     group.add(g.root);
     const st = { ...spec, ...g, panic: 0, pos: V(spec.cx, 0, spec.cz) };
@@ -424,11 +429,12 @@ export function createLandObjects(scene) {
     return st;
   });
 
-  // 5) 2 Wind-Up Marching Nutcrackers
-  const nutcrackers = [
+  // 5) Wind-Up Marching Nutcrackers
+  const nutcrackerSpecs = [
     { cx: -14.0, cz: 3.6, rx: 1.4, rz: 2.4, speed: 0.45, phase: 0.0, col: "#c92a2a" },
     { cx: 14.0,  cz: 3.6, rx: 1.4, rz: 2.4, speed: -0.45, phase: 2.0, col: "#1f6842" }
-  ].map((spec, idx) => {
+  ];
+  const nutcrackers = (isLowEndDevice ? nutcrackerSpecs.slice(0, 1) : nutcrackerSpecs).map((spec, idx) => {
     const n = makeNutcracker(spec.col);
     group.add(n.root);
     const st = { ...spec, ...n, turbo: 0, pos: V(spec.cx, 0, spec.cz) };
@@ -442,11 +448,12 @@ export function createLandObjects(scene) {
     return st;
   });
 
-  // 6) 2 Bouncing Giant Holiday Baubles
-  const baubles = [
+  // 6) Bouncing Giant Holiday Baubles
+  const baubleSpecs = [
     { cx: -17.2, cz: 7.4, rx: 1.3, rz: 1.5, speed: 0.48, phase: 0.8, col: "#d62828" },
     { cx: 17.2,  cz: 7.4, rx: 1.3, rz: 1.5, speed: -0.48, phase: 2.6, col: "#3a86ff" }
-  ].map((spec, idx) => {
+  ];
+  const baubles = (isLowEndDevice ? baubleSpecs.slice(0, 1) : baubleSpecs).map((spec, idx) => {
     const b = makeBouncingBauble(spec.col);
     group.add(b);
     const st = { ...spec, mesh: b, boing: 0, pos: V(spec.cx, 0, spec.cz) };
@@ -460,11 +467,12 @@ export function createLandObjects(scene) {
     return st;
   });
 
-  // 7) 2 Hopping Snow-Bunnies & 2 Spinning Holiday Star Pinwheels
-  const bunnies = [
+  // 7) Hopping Snow-Bunnies & Spinning Holiday Star Pinwheels
+  const bunnySpecs = [
     { cx: -7.8, cz: 13.8, rx: 1.6, rz: 1.1, speed: 0.72, phase: 0.4, ear: "#f8fbff" },
     { cx: 7.8,  cz: 13.8, rx: 1.6, rz: 1.1, speed: -0.68, phase: 2.2, ear: "#ffe0eb" }
-  ].map((spec, idx) => {
+  ];
+  const bunnies = (isLowEndDevice ? bunnySpecs.slice(0, 1) : bunnySpecs).map((spec, idx) => {
     const b = makeBunny(spec.ear);
     group.add(b.root);
     const st = { ...spec, ...b, hopBoost: 0, pos: V(spec.cx, 0, spec.cz) };
@@ -525,7 +533,8 @@ export function createLandObjects(scene) {
         car.position.y = Math.abs(Math.sin(t * (trainState.boost > 0 ? 18 : 9) + idx)) * 0.04;
         car.lookAt(tmpB.x, car.position.y, tmpB.z);
       });
-      trainState.proxy.position.copy(trainCars[0].position).add(V(0, 0.5, 0));
+      trainState.proxy.position.copy(trainCars[0].position);
+      trainState.proxy.position.y += 0.5;
 
       // 2) Penguins (waddling & occasional belly-sliding!)
       penguins.forEach((p, idx) => {

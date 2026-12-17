@@ -39,7 +39,7 @@ const snowMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.44, metalness: 0.04, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.02, envMapIntensity: 1.25
 });
 const shinyMat = new THREE.MeshStandardMaterial({
-  vertexColors: true, roughness: 0.16, metalness: 0.84, envMapIntensity: 1.85
+  vertexColors: true, roughness: 0.18, metalness: isLowEndDevice ? 0.36 : 0.84, envMapIntensity: 1.85
 });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
@@ -219,7 +219,7 @@ function buildTownhouse(opts) {
   }
 
   flushParts(g, [[softMat, solid], [snowMat, snow], [shinyMat, shiny], [glowMat, glow]]);
-  halo(g, "#ffd480", 4.2, 0, 2.0, d / 2 + 1.1, 0.22);
+  if (!isLowEndDevice) halo(g, "#ffd480", 4.2, 0, 2.0, d / 2 + 1.1, 0.22);
   return { group: g, chimneyTop };
 }
 
@@ -294,7 +294,7 @@ function buildClockTower() {
   addWreath(solid, shiny, 0, 3.25, 1.42, 0.34, 0);
 
   flushParts(g, [[softMat, solid], [snowMat, snow], [shinyMat, shiny], [glowMat, glow]]);
-  halo(g, "#ffd478", 5.5, 0, 7.6, 0, 0.38);
+  if (!isLowEndDevice) halo(g, "#ffd478", 5.5, 0, 7.6, 0, 0.38);
   return { group: g, bell, star, handMin };
 }
 
@@ -406,7 +406,7 @@ function buildMarketStall(kind) {
   g.add(lanternPivot);
 
   flushParts(g, [[softMat, solid], [snowMat, snow], [shinyMat, shiny], [glowMat, glow]]);
-  halo(g, "#ffd078", 4.6, 0, 1.9, 0.5, 0.26);
+  if (!isLowEndDevice) halo(g, "#ffd078", 4.6, 0, 1.9, 0.5, 0.26);
   return { group: g, lanternPivot };
 }
 
@@ -471,7 +471,7 @@ function buildChristmasTree(scale = 1) {
   for (const gp of gifts) addBoxGift(solid, shiny, ...gp);
 
   flushParts(g, [[softMat, solid], [snowMat, snow], [shinyMat, shiny], [glowMat, glow]]);
-  halo(g, "#ffe08a", 4.6, 0, 4.5, 0, 0.45);
+  if (!isLowEndDevice) halo(g, "#ffe08a", 4.6, 0, 4.5, 0, 0.45);
   return { group: g, star };
 }
 
@@ -501,8 +501,9 @@ function buildFerrisWheel() {
   wShn.push(paint(tube(0.36, 0.36, 1.8, 16), "#f2cb79", [0, 0, 0], [1, 1, 1], [Math.PI / 2, 0, 0]));
   const gondolas = [];
   const gCols = ["#d62828", "#1f7a4c", "#2b6cb0", "#9c36b5"];
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
+  const gCount = isLowEndDevice ? 6 : 10;
+  for (let i = 0; i < gCount; i++) {
+    const a = (i / gCount) * Math.PI * 2;
     const gx = Math.cos(a) * R, gy = Math.sin(a) * R;
     for (const sz of [-0.65, 0.65]) {
       wShn.push(paint(tube(0.04, 0.04, R, 6), "#f2cb79", [gx * 0.5, gy * 0.5, sz], [1, 1, 1], [0, 0, a - Math.PI / 2]));
@@ -549,14 +550,12 @@ function buildCarousel() {
     const a = (i / 12) * Math.PI * 2;
     rGlw.push(paint(ball(0.08, 8), i % 2 ? "#ffe394" : "#8ae6ff", [Math.cos(a) * 2.58, 2.98, Math.sin(a) * 2.58]));
   }
-  flushParts(rotor, [[softMat, rSld], [snowMat, rSnw], [shinyMat, rShn], [glowMat, rGlw]], false);
-
   const steeds = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
+  const sCount = isLowEndDevice ? 4 : 6;
+  for (let i = 0; i < sCount; i++) {
+    const a = (i / sCount) * Math.PI * 2;
     const px = Math.cos(a) * 1.75, pz = Math.sin(a) * 1.75;
-    const pole = new THREE.Mesh(paint(tube(0.035, 0.035, 2.65, 8), "#f2cb79", [px, 1.65, pz]), shinyMat);
-    rotor.add(pole);
+    rShn.push(paint(tube(0.035, 0.035, 2.65, 8), "#f2cb79", [px, 1.65, pz]));
     const steed = new THREE.Group();
     steed.position.set(px, 1.25, pz);
     steed.rotation.y = -a + Math.PI / 2;
@@ -568,6 +567,7 @@ function buildCarousel() {
     rotor.add(steed);
     steeds.push({ mesh: steed, phase: i * 1.05 });
   }
+  flushParts(rotor, [[softMat, rSld], [snowMat, rSnw], [shinyMat, rShn], [glowMat, rGlw]], false);
   g.add(rotor);
   return { group: g, rotor, steeds };
 }
@@ -785,7 +785,7 @@ export function createChristmasCity(scene) {
   wsGearGold.push(paint(ball(0.24, 10), "#ffe28a", [0, 0, 0.05]));
   flushParts(gearWheel, [[shinyMat, wsGearGold]], false);
   workshop.group.add(gearWheel);
-  halo(workshop.group, "#ffd27a", 5.5, 0, 2.6, 2.4, 0.45);
+  if (!isLowEndDevice) halo(workshop.group, "#ffd27a", 5.5, 0, 2.6, 2.4, 0.45);
   animated.workshopGear = gearWheel;
 
   group.add(workshop.group);
@@ -1000,7 +1000,7 @@ export function createChristmasCity(scene) {
       );
       glw.push(paint(ball(0.18, 10), "#fff2b2", [0, 0.72, 1.18]));
       glw.push(paint(box(0.86, 0.36, 0.06), "#ffe08c", [0, 1.0, -0.55]));
-      halo(cg, "#ffe28a", 3.6, 0, 0.75, 1.35, 0.65);
+      if (!isLowEndDevice) halo(cg, "#ffe28a", 3.6, 0, 0.75, 1.35, 0.65);
     } else {
       sld.push(
         paint(box(1.04, 0.85, 1.85), col, [0, 0.55, 0]),

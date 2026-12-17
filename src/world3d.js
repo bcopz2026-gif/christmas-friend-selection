@@ -99,7 +99,7 @@ class WorldEngine {
       this.renderer = new THREE.WebGLRenderer({
         canvas,
         stencil: false,
-        antialias: true,
+        antialias: !this.lowEnd,
         precision: "highp",
         powerPreference: "high-performance"
       });
@@ -124,6 +124,11 @@ class WorldEngine {
     this._tmpColor = new THREE.Color();
     this._tmpPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this._upAxis = new THREE.Vector3(0, 1, 0);
+    this._emitPos = new THREE.Vector3();
+    this._emitVel = new THREE.Vector3();
+    this._walkParity = 0;
+    this._bgFlip = 0;
+    this._tagAcc = 0;
     this._lastPropCheck = 0;
     this._lastSantaCheck = 0;
     this._lastCursor = "";
@@ -162,8 +167,9 @@ class WorldEngine {
     }));
     scene.add(this.sky);
 
-    const ribbonCount = this.lowEnd ? 2 : 4;
-    const ribbonSegs = this.lowEnd ? 40 : 120;
+    const ribbonCount = this.lowEnd ? 1 : 3;
+    const ribbonSegs = this.lowEnd ? 28 : 96;
+    this._ribbons = [];
     for (let i = 0; i < ribbonCount; i++) {
       const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(250, 38, ribbonSegs, 1), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -171,8 +177,9 @@ class WorldEngine {
         vertexShader: "uniform float time,seed; varying vec2 v; void main(){ v=uv; vec3 p=position; p.y+=sin(p.x*.04+time*.28+seed)*8.; p.z+=cos(p.x*.065+time*.22+seed)*11.; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }",
         fragmentShader: "uniform float time,seed,strength; uniform vec3 a,b; varying vec2 v; void main(){ float ray=.5+.5*sin(v.x*105.+sin(v.x*25.+time*.45+seed)*4.5); float f=smoothstep(0.,.18,v.y)*pow(max(0.,1.-v.y),1.45)*smoothstep(0.,.16,v.x)*smoothstep(1.,.84,v.x); gl_FragColor=vec4(mix(a,b,v.y+.35*sin(v.x*5.+seed)),f*ray*strength*.62); }"
       }));
-      ribbon.position.set((i - 1.5) * 20, 22 + i * 5.2, -124 - i * 6);
+      ribbon.position.set((i - (ribbonCount - 1) * 0.5) * 20, 22 + i * 5.2, -124 - i * 6);
       scene.add(ribbon);
+      this._ribbons.push(ribbon);
     }
 
     const points = (count, place, material) => {
@@ -193,7 +200,7 @@ class WorldEngine {
       }));
 
     // Crisp subtle snowfall sparkles (kept light & clear of camera lens)
-    const snowCfg = this.lowEnd ? [[80, 0.055, 0.6]] : (this.mobile ? [[130, 0.045, 0.55], [70, 0.075, 0.85]] : [[240, 0.045, 0.55], [130, 0.075, 0.85]]);
+    const snowCfg = this.lowEnd ? [[48, 0.055, 0.6]] : (this.mobile ? [[130, 0.045, 0.55], [70, 0.075, 0.85]] : [[240, 0.045, 0.55], [130, 0.075, 0.85]]);
     this.snow = snowCfg.map(([count, size, speed]) =>
       points(count, () => V(rand(-28, 28), rand(0, 20), rand(-20, 14)), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: u.time, scale: u.scale, size: { value: size }, speed: { value: speed } },
@@ -205,19 +212,17 @@ class WorldEngine {
     this.sleigh.group.scale.setScalar(0.95);
     scene.add(this.sleigh.group);
 
-    this.hemi = new THREE.HemisphereLight("#cceeff", "#132240", this.lowEnd ? 0.92 : 0.78);
-    this.sun = new THREE.DirectionalLight("#fff2dc", 1.68);
+    this.hemi = new THREE.HemisphereLight("#cceeff", "#132240", this.lowEnd ? 1.06 : 0.88);
+    this.sun = new THREE.DirectionalLight("#fff2dc", this.lowEnd ? 1.82 : 1.72);
     this.sun.position.set(16, 22, 18);
     this.sun.castShadow = true;
     Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 24, bottom: -20, near: 1, far: 80 });
     this.sun.shadow.bias = -0.00035;
     this.sun.shadow.normalBias = 0.025;
     this.sun.shadow.radius = 4;
-    const rim = new THREE.DirectionalLight("#48cfff", 0.92);
+    const rim = new THREE.DirectionalLight("#48cfff", 0.96);
     rim.position.set(-10, 14, -24);
-    const fill = new THREE.DirectionalLight("#fff0de", 0.44);
-    fill.position.set(-4, 9, 26);
-    scene.add(this.hemi, this.sun, rim, fill);
+    scene.add(this.hemi, this.sun, rim);
 
     const floor = (this.floor = S.ground());
     scene.add(this.floor.group, S.mountains());
@@ -352,16 +357,22 @@ class WorldEngine {
     c.screenSpacePanning = true;
     c.addEventListener("start", () => (this.flight = null));
 
-    const env = new THREE.Scene();
-    env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide })));
-    for (const [color, k, x, y, z, r] of [["#ffd68a", 7, 8, 6, 8, 2.8], ["#7fe0ff", 5.5, -10, 10, 2, 3.2], ["#ffe4b8", 5, -4, 2, -12, 2.2], ["#ff9eb8", 3.5, 14, 4, -8, 2.0]]) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
-      m.position.set(x, y, z); env.add(m);
+    if (!this.lowEnd) {
+      const env = new THREE.Scene();
+      env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), new THREE.MeshBasicMaterial({ color: "#2c3c72", side: THREE.BackSide })));
+      for (const [color, k, x, y, z, r] of [["#ffd68a", 7, 8, 6, 8, 2.8], ["#7fe0ff", 5.5, -10, 10, 2, 3.2], ["#ffe4b8", 5, -4, 2, -12, 2.2], ["#ff9eb8", 3.5, 14, 4, -8, 2.0]]) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
+        m.position.set(x, y, z); env.add(m);
+      }
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      this._envTex = pm.fromScene(env, 0.04).texture;
+      this.scene.environment = this._envTex;
+      this.scene.environmentIntensity = 0.78;
+      pm.dispose();
+    } else {
+      this._envTex = null;
+      this.scene.environment = null;
     }
-    const pm = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pm.fromScene(env, 0.04).texture;
-    this.scene.environmentIntensity = 0.78;
-    pm.dispose();
   }
 
   _syncPixelRatio() {
@@ -369,11 +380,13 @@ class WorldEngine {
     const w = this.canvas.clientWidth || window.innerWidth || 1280;
     const h = this.canvas.clientHeight || window.innerHeight || 720;
     const largeScreen = w * h > 2600000;
-    const cap = this.lowEnd
-      ? (this.quality === 0 ? 1.0 : 1.15)
-      : this.mobile
-        ? (this.quality === 2 ? 1.75 : this.quality === 1 ? 1.5 : 1.15)
-        : (this.quality === 2 ? (largeScreen ? 1.5 : 1.75) : this.quality === 1 ? 1.4 : 1.15);
+    const cap = this.quality < 0
+      ? 0.88
+      : this.lowEnd
+        ? (this.quality === 0 ? 1.0 : 1.15)
+        : this.mobile
+          ? (this.quality === 2 ? 1.75 : this.quality === 1 ? 1.5 : 1.15)
+          : (this.quality === 2 ? (largeScreen ? 1.5 : 1.75) : this.quality === 1 ? 1.4 : 1.15);
     this.pixelRatio = Math.min(dpr, cap);
     this.renderer.setPixelRatio(this.pixelRatio);
   }
@@ -389,7 +402,9 @@ class WorldEngine {
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     }
     this.renderer.shadowMap.needsUpdate = true;
-    this.snow[0].visible = this.lowEnd || q > 0;
+    this.scene.environment = q <= 0 ? null : this._envTex;
+    this.snow.forEach((p, idx) => { p.visible = q >= 0 && (idx === 0 || q > 0); });
+    if (this._ribbons) this._ribbons.forEach((r) => { r.visible = q >= 0; });
     this._resize(preserveCamera);
   }
 
@@ -743,21 +758,22 @@ class WorldEngine {
         return;
       }
       frames++;
-      if (now - since > 2000) {
+      if (now - since > 1100) {
         const fps = (frames * 1000) / (now - since);
         frames = 0; since = now;
-        const dropThreshold = !this.mobile && this.quality === 2 ? 44 : 28;
-        const recoverThreshold = !this.mobile && this.quality === 1 ? 56 : 48;
+        const dropThreshold = !this.mobile && this.quality === 2 ? 44 : (this.quality === 0 ? 28 : 34);
+        const recoverThreshold = !this.mobile && this.quality === 1 ? 56 : 50;
         if (fps < dropThreshold) {
           highStreak = 0;
-          if (++lowStreak >= 2 && this.quality > 0) {
+          const needed = fps < 24 ? 1 : 2;
+          if (++lowStreak >= needed && this.quality > -1) {
             this.quality--;
             lowStreak = 0;
             this._applyQuality(true);
           }
         } else if (fps >= recoverThreshold) {
           lowStreak = 0;
-          if (++highStreak >= 2 && this.quality < maxQuality) {
+          if (++highStreak >= 3 && this.quality < maxQuality) {
             this.quality++;
             highStreak = 0;
             this._applyQuality(true);
@@ -795,6 +811,8 @@ class WorldEngine {
     this._obsR[6] = 4.7 * pavSc;
     const obstacles = this._obs;
     const radius = this._obsR;
+    const interleave = this.lowEnd || this.quality <= 0;
+    this._walkParity = (this._walkParity + 1) & 1;
 
     // Animate all Santas walking, waving & climbing across Christmas Friendship Plaza
     for (const s of this.santas) {
@@ -825,12 +843,14 @@ class WorldEngine {
       } else {
         if (Math.random() < dt * 0.85) s.heading += rand(-0.85, 0.85);
         let vx = Math.sin(s.heading), vz = Math.cos(s.heading);
-        for (let oi = 0; oi < this.santas.length; oi++) {
-          const o = this.santas[oi];
-          if (o === s || !o.visible) continue;
-          const r = 1.3 * s.size;
-          const dx = s.x - o.x, dz = s.z - o.z, d2 = dx * dx + dz * dz;
-          if (d2 < r * r && d2 > 0.0001) { const d = Math.sqrt(d2), f = ((r - d) / r) * 2.6; vx += (dx / d) * f; vz += (dz / d) * f; }
+        if (!interleave || ((s.santaIndex + this._walkParity) & 1) === 0) {
+          for (let oi = 0; oi < this.santas.length; oi++) {
+            const o = this.santas[oi];
+            if (o === s || !o.visible) continue;
+            const r = 1.3 * s.size;
+            const dx = s.x - o.x, dz = s.z - o.z, d2 = dx * dx + dz * dz;
+            if (d2 < r * r && d2 > 0.0001) { const d = Math.sqrt(d2), f = ((r - d) / r) * 2.6; vx += (dx / d) * f; vz += (dz / d) * f; }
+          }
         }
         for (let oi = 0; oi < obstacles.length; oi++) {
           const o = obstacles[oi], r = radius[oi] + 0.4;
@@ -851,7 +871,7 @@ class WorldEngine {
         if (step !== Math.floor(before / Math.PI)) {
           const side = step % 2 ? 0.14 : -0.14;
           this.printList.push({ x: s.x + Math.cos(s.yaw) * side, y: (s.y || 0) + 0.04, z: s.z - Math.sin(s.yaw) * side, yaw: s.yaw, life: 1.8 });
-          if (this.printList.length > (this.lowEnd ? 60 : this.mobile ? 90 : 160)) this.printList.shift();
+          if (this.printList.length > (this.lowEnd ? 36 : this.mobile ? 90 : 160)) this.printList.shift();
         }
       }
       const targetY = this._surfaceAt(s.x, s.z);
@@ -898,7 +918,7 @@ class WorldEngine {
     this.camera.position.y = Math.max(1.8, this.camera.position.y + dy);
 
     if (Math.random() < dt * 10) {
-      this.fx.emit(V(nx + rand(-0.4, 0.4), 0.15, nz + rand(-0.4, 0.4)), V(0, rand(0.3, 0.8), 0), "#9ceeff", 0.14, 0.7);
+      this.fx.emit(this._emitPos.set(nx + rand(-0.4, 0.4), 0.15, nz + rand(-0.4, 0.4)), this._emitVel.set(0, rand(0.3, 0.8), 0), "#9ceeff", 0.14, 0.7);
     }
   }
 
@@ -938,23 +958,28 @@ class WorldEngine {
     const set = (mesh, i, x, y, z, sx, sz, yaw = 0) => {
       o.position.set(x, y, z); o.rotation.set(0, yaw, 0); o.scale.set(sx, 1, sz); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
     };
-    let rings = 0;
+    let visCount = 0, rings = 0;
     const color = this._tmpColor;
-    this.santas.forEach((s, i) => {
+    for (let i = 0; i < this.santas.length; i++) {
+      const s = this.santas[i];
+      if (!s.visible && !s.vanishing) continue;
       const sy = s.y || 0;
       const hot = s === this.hovered, found = this.highlightedSantaId === s.santaIndex;
-      this.actors.pose(i, s, t);
+      this.actors.pose(visCount, s, t);
       const size = s.visible * s.size * (s.vanishing ? s.vanishTimer / 1.1 : 1);
-      set(this.contact, i, s.x, sy + 0.045, s.z, size * 1.25, size * 1.05);
+      set(this.contact, visCount, s.x, sy + 0.045, s.z, size * 1.25, size * 1.05);
+      visCount++;
       if (s.visible && !s.vanishing && (hot || found || this.revealedIds.has(s.participantId))) {
         const r = s.size * (hot || found ? 2.5 + Math.sin(t * 5) * 0.14 : 1.5);
         set(this.rings, rings, s.x, sy + 0.075, s.z, r, r, t * 1.2);
         this.rings.setColorAt(rings++, color.set(found ? "#78ecff" : hot ? "#ffd875" : "#4fbf8a").multiplyScalar(hot || found ? 2.2 : 0.85));
-        if ((hot || found) && Math.random() < dt * 16) this.fx.emit(V(s.x + rand(-0.7, 0.7), sy + 0.15, s.z + rand(-0.7, 0.7)), V(0, rand(0.7, 1.6), 0), "#ffd875", 0.14, 0.85);
+        if ((hot || found) && Math.random() < dt * 16) {
+          this.fx.emit(this._emitPos.set(s.x + rand(-0.7, 0.7), sy + 0.15, s.z + rand(-0.7, 0.7)), this._emitVel.set(0, rand(0.7, 1.6), 0), "#ffd875", 0.14, 0.85);
+        }
       }
-    });
-    this.actors.commit(this.santas.length);
-    this.contact.count = this.santas.length;
+    }
+    this.actors.commit(visCount);
+    this.contact.count = visCount;
     this.rings.count = rings;
     let pk = 0;
     for (let i = 0; i < this.printList.length; i++) {
@@ -967,20 +992,32 @@ class WorldEngine {
     }
     this.printList.length = pk;
     this.prints.count = pk;
-    for (const m of [this.contact, this.rings, this.prints]) m.instanceMatrix.needsUpdate = true;
-    if (this.rings.instanceColor) this.rings.instanceColor.needsUpdate = true;
+    this.contact.instanceMatrix.needsUpdate = true;
+    if (rings > 0) this.rings.instanceMatrix.needsUpdate = true;
+    if (pk > 0) this.prints.instanceMatrix.needsUpdate = true;
+    if (this.rings.instanceColor && rings > 0) this.rings.instanceColor.needsUpdate = true;
 
     // Grand Christmas Tree & Celestial Crown animation
     const surge = T.tree > 0 ? 1 + Math.abs(Math.sin(t * 9)) * 0.8 : 1;
     this.citadel.crystal.rotation.y = t * 0.45;
     this.citadel.innerCrystal.rotation.y = -t * 0.75;
-    this.details.update(t);
-    this.city.update(t);
-    this.land.update(t, dt);
-    this.nameBoard?.update(t);
-    if (this.nameBoard && Math.random() < dt * (this.mobile ? 4 : 9)) {
+    this._bgFlip = (this._bgFlip + 1) & 1;
+    const runBg = this.quality >= 0 || this._bgFlip === 0;
+    if (runBg) {
+      const bgDt = this.quality < 0 ? dt * 2 : dt;
+      this.details.update(t);
+      this.city.update(t);
+      this.land.update(t, bgDt);
+      this.nameBoard?.update(t);
+      this.islands.islands.forEach((isl) => {
+        isl.position.y = isl.userData.baseY + Math.sin(t * 0.7 + isl.userData.phase) * 0.45;
+      });
+      this.skyGarden.group.position.y = (this.tall ? 4.2 : 4.8) + Math.sin(t * 0.8) * 0.22;
+      this.skyGarden.wfMap.offset.y = -(t * 0.55) % 1;
+    }
+    if (!this.lowEnd && this.nameBoard && Math.random() < dt * (this.mobile ? 4 : 9)) {
       const bp = this.nameBoard.group.position;
-      this.fx.emit(V(bp.x + rand(-2.3, 2.3), rand(0.6, 1.9), bp.z + rand(-0.2, 0.3)), V(rand(-0.12, 0.12), rand(0.35, 0.85), rand(-0.1, 0.1)), Math.random() < 0.7 ? "#ffe394" : "#9ceaff", rand(0.14, 0.24), rand(0.9, 1.6));
+      this.fx.emit(this._emitPos.set(bp.x + rand(-2.3, 2.3), rand(0.6, 1.9), bp.z + rand(-0.2, 0.3)), this._emitVel.set(rand(-0.12, 0.12), rand(0.35, 0.85), rand(-0.1, 0.1)), Math.random() < 0.7 ? "#ffe394" : "#9ceaff", rand(0.14, 0.24), rand(0.9, 1.6));
     }
     this.citadel.crystalGroup.position.y = 12.3 + Math.sin(t * 1.4) * 0.18;
     this.citadel.ring1.rotation.y += dt * 0.75 * surge;
@@ -999,21 +1036,14 @@ class WorldEngine {
     }
     this.citadel.lamp.intensity = 50 * surge;
 
-    // Fountain water spray & orbiting crystal motes
-    if (Math.random() < dt * 28) {
-      this.fx.emit(V(rand(-0.6, 0.6), 4.2, -9.2 + rand(-0.6, 0.6)), V(rand(-1.1, 1.1), rand(1.4, 2.8), rand(-1.1, 1.1)), "#9cf0ff", rand(0.14, 0.28), rand(0.7, 1.2), 3.4);
+    // Fountain water spray & orbiting crystal motes (reduced rate on lowEnd 4GB RAM)
+    if (Math.random() < dt * (this.lowEnd ? 10 : 28)) {
+      this.fx.emit(this._emitPos.set(rand(-0.6, 0.6), 4.2, -9.2 + rand(-0.6, 0.6)), this._emitVel.set(rand(-1.1, 1.1), rand(1.4, 2.8), rand(-1.1, 1.1)), "#9cf0ff", rand(0.14, 0.28), rand(0.7, 1.2), 3.4);
     }
-    if (Math.random() < dt * 16) {
+    if (!this.lowEnd && Math.random() < dt * 16) {
       const ca = rand(0, 6.283), cr = rand(2.5, 4.2);
-      this.fx.emit(V(Math.cos(ca) * cr, 11.4 + rand(-1.5, 1.5), -11.5 + Math.sin(ca) * cr), V(0, rand(0.2, 0.7), 0), Math.random() < 0.5 ? "#ffd578" : "#8ce6ff", rand(0.16, 0.3), rand(1.0, 1.8));
+      this.fx.emit(this._emitPos.set(Math.cos(ca) * cr, 11.4 + rand(-1.5, 1.5), -11.5 + Math.sin(ca) * cr), this._emitVel.set(0, rand(0.2, 0.7), 0), Math.random() < 0.5 ? "#ffd578" : "#8ce6ff", rand(0.16, 0.3), rand(1.0, 1.8));
     }
-
-    // Floating Islands gentle bob + waterfall UV scroll
-    this.islands.islands.forEach((isl) => {
-      isl.position.y = isl.userData.baseY + Math.sin(t * 0.7 + isl.userData.phase) * 0.45;
-    });
-    this.skyGarden.group.position.y = (this.tall ? 4.2 : 4.8) + Math.sin(t * 0.8) * 0.22;
-    this.skyGarden.wfMap.offset.y = -(t * 0.55) % 1;
 
     // Sleigh across starry sky
     this.sleighT = ((this.sleighT ?? 0.28) + dt * (T.sleigh > 0 ? 0.14 : 0.025)) % 1;
@@ -1021,7 +1051,9 @@ class WorldEngine {
     this.sleigh.group.position.set(sx, sy, -76);
     this.sleigh.group.rotation.z = Math.cos(this.sleighT * 9) * 0.09;
     this.sleigh.legs.forEach((l, i) => (l.rotation.z = Math.sin(t * 9 + i * 1.7) * 0.7));
-    this.fx.emit(V(sx - 1.6, sy + 0.4 + rand(-0.3, 0.3), -76), V(rand(-1.5, -0.3), rand(-0.8, 0.4), 0), Math.random() < 0.6 ? "#ffd166" : "#8ae6ff", rand(0.4, 0.9), rand(0.8, 2));
+    if (!this.lowEnd || this._bgFlip === 0) {
+      this.fx.emit(this._emitPos.set(sx - 1.6, sy + 0.4 + rand(-0.3, 0.3), -76), this._emitVel.set(rand(-1.5, -0.3), rand(-0.8, 0.4), 0), Math.random() < 0.6 ? "#ffd166" : "#8ae6ff", rand(0.4, 0.9), rand(0.8, 2));
+    }
 
     if (t > (this.nextStar ??= 5)) { this.nextStar = t + rand(8, 16); this.spawnShootingStar(); }
     if (t > (this.nextFirework ??= 4)) {
@@ -1031,18 +1063,25 @@ class WorldEngine {
     }
     if (this.shooting) {
       const s = this.shooting;
-      for (let i = 0; i < 4; i++) { s.pos.addScaledVector(s.vel, dt / 4); this.fx.emit(s.pos, V(0, 0, 0), "#fff6d8", 0.9, 0.5); }
+      this._emitVel.set(0, 0, 0);
+      for (let i = 0; i < 4; i++) { s.pos.addScaledVector(s.vel, dt / 4); this.fx.emit(s.pos, this._emitVel, "#fff6d8", 0.9, 0.5); }
       if ((s.life -= dt) <= 0) this.shooting = null;
     }
     this.rockets = this.rockets.filter((r) => {
       if ((r.delay -= dt) > 0) return true;
-      this.fx.burst(r.at, r.color, this.mobile ? 48 : 110, 6.5, 0.38, 1.7, 2.4);
-      this.fx.emit(r.at, V(0, 0, 0), r.color, 6, 0.35);
+      this.fx.burst(r.at, r.color, this.lowEnd ? 32 : this.mobile ? 48 : 110, 6.5, 0.38, 1.7, 2.4);
+      this.fx.emit(r.at, this._emitVel.set(0, 0, 0), r.color, 6, 0.35);
       return false;
     });
-    if (Math.random() < dt * (this.mobile ? 3.5 : 7)) this.fx.emit(V(rand(-this.bounds.hw, this.bounds.hw), rand(0.4, 3.5), rand(-3, 10)), V(rand(-0.2, 0.2), rand(-0.05, 0.25), rand(-0.2, 0.2)), Math.random() < 0.5 ? "#ffe39a" : "#9ceaff", 0.11, rand(1.5, 3.5));
+    if (!this.lowEnd && Math.random() < dt * (this.mobile ? 3.5 : 7)) {
+      this.fx.emit(this._emitPos.set(rand(-this.bounds.hw, this.bounds.hw), rand(0.4, 3.5), rand(-3, 10)), this._emitVel.set(rand(-0.2, 0.2), rand(-0.05, 0.25), rand(-0.2, 0.2)), Math.random() < 0.5 ? "#ffe39a" : "#9ceaff", 0.11, rand(1.5, 3.5));
+    }
     this.fx.update(dt);
-    this._updateTags();
+    this._tagAcc += dt;
+    if (this.hovered || this.highlightedSantaId || this._tagAcc >= 0.05) {
+      this._tagAcc = 0;
+      this._updateTags();
+    }
   }
 
   _updateTags() {

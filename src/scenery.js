@@ -7,11 +7,26 @@ export const isMobileDevice =
   (typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ||
   (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
 
+function detectWeakGpu() {
+  try {
+    const c = document.createElement("canvas");
+    const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+    if (!gl) return false;
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    const ren = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return /SwiftShader|Microsoft Basic Render|llvmpipe|Software Rasterizer|Intel.*(HD|UHD)\s*Graphics|Intel\(R\)\s*Iris|GMA|Radeon.*(Vega [23]|R[2345]\b|TM\)\s*Graphics)|Mali-4|Adreno\s*[345]/i.test(ren);
+  } catch {
+    return false;
+  }
+}
+
 export const isLowEndDevice =
   (typeof navigator !== "undefined" &&
     ((typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 4) ||
       (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4))) ||
-  (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+  detectWeakGpu();
 
 let seed = 7;
 export const rnd = (a = 0, b = 1) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
@@ -61,7 +76,7 @@ const light = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.C
 const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
 const marbleMat = new THREE.MeshStandardMaterial({ color: "#f5f7fd", roughness: 0.2, metalness: 0.12, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.015, envMapIntensity: 1.55 });
 const trimMarble = new THREE.MeshStandardMaterial({ color: "#e3eaf8", roughness: 0.26, metalness: 0.12, bumpMap: isLowEndDevice ? null : microBump, bumpScale: 0.018, envMapIntensity: 1.35 });
-const goldMat = new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.18, metalness: isLowEndDevice ? 0.56 : 0.88, emissive: "#6b4712", emissiveIntensity: 0.34, envMapIntensity: 2.2 });
+const goldMat = new THREE.MeshStandardMaterial({ color: "#f4cd78", roughness: 0.2, metalness: isLowEndDevice ? 0.36 : 0.88, emissive: "#6b4712", emissiveIntensity: isLowEndDevice ? 0.44 : 0.34, envMapIntensity: 2.2 });
 const cache = new Map();
 const shared = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
 
@@ -89,6 +104,7 @@ export function halo(parent, color, size, x, y, z, opacity = 0.75) {
 }
 
 function pool(parent, color, w, d, x, z, opacity = 0.48) {
+  if (isLowEndDevice) return null;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: glowTexture, color, opacity: opacity * 0.28, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(x, 0.035 + rnd(0, 0.008), z);
@@ -318,11 +334,9 @@ export function ground() {
     c.fillStyle = gr;
     c.fillRect(0, 0, W, H);
   });
-  const apronMat = new THREE.MeshStandardMaterial({
+  const apronMat = new THREE.MeshBasicMaterial({
     map: apronTex,
     color: new THREE.Color("#b4d8f8"),
-    roughness: 0.88,
-    metalness: 0.04,
     transparent: true,
     depthWrite: false
   });
@@ -542,13 +556,13 @@ export function citadel() {
 
   const innerCrystal = add(crystalGroup, new THREE.OctahedronGeometry(0.95, 0), light("#ffeaa2", 2.4), 0, 0, 0, false);
   innerCrystal.scale.set(1.0, 1.35, 0.55);
-  const outerMat = isMobileDevice
+  const outerMat = isMobileDevice || isLowEndDevice
     ? new THREE.MeshStandardMaterial({
         color: "#ffd97d",
         emissive: "#c88218",
-        emissiveIntensity: 0.7,
+        emissiveIntensity: 0.72,
         roughness: 0.14,
-        metalness: 0.55,
+        metalness: isLowEndDevice ? 0.36 : 0.55,
         envMapIntensity: 1.9,
         transparent: true,
         opacity: 0.88,
@@ -727,7 +741,7 @@ export function skyGarden() {
     { color: "#ff8ad0", emissive: "#ad2a78", ei: 0.38 },
     { color: "#e64998", emissive: "#821856", ei: 0.35 }
   ], "#ffd578");
-  halo(g, "#ffd478", 8.0, -0.2, 4.4, 0.2, 0.68);
+  if (!isLowEndDevice) halo(g, "#ffd478", 8.0, -0.2, 4.4, 0.2, 0.68);
 
   // Multi-layer cascading waterfall with foaming lip & mist halo
   const wfMat = new THREE.MeshBasicMaterial({ map: wfMap, transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -735,7 +749,7 @@ export function skyGarden() {
   wf1.rotation.y = -0.35;
   const wf2 = add(g, new THREE.PlaneGeometry(1.5, 9.6, 4, 8), wfMat, -1.45, -4.5, 4.55, false);
   wf2.rotation.y = -0.35;
-  halo(g, "#a6f0ff", 4.2, -1.6, 0.15, 4.5, 0.65);
+  if (!isLowEndDevice) halo(g, "#a6f0ff", 4.2, -1.6, 0.15, 4.5, 0.65);
 
   // Detailed Curved Spiral Sky-Bridge with individual marble steps, dual gold balusters & handrails
   const curve = new THREE.CatmullRomCurve3([
@@ -814,7 +828,7 @@ export function floatingIslands() {
     }
     if (hasWf) {
       add(isl, new THREE.PlaneGeometry(1.45, 9.0), new THREE.MeshBasicMaterial({ map: wfMap, transparent: true, opacity: 0.88, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }), 0.2, -4.2, 3.4, false);
-      halo(isl, "#9ceeff", 3.2, 0.2, 0.1, 3.4, 0.55);
+      if (!isLowEndDevice) halo(isl, "#9ceeff", 3.2, 0.2, 0.1, 3.4, 0.55);
     }
     g.add(isl);
     islands.push(isl);
@@ -844,7 +858,7 @@ export function streetLamp() {
   add(g, ball(0.085, 8), bow, 0, 2.38, 0.24, false).scale.set(1.5, 0.85, 0.7);
   add(g, ball(0.045, 8), goldMat, -0.14, 2.26, 0.16, false);
   add(g, ball(0.045, 8), goldMat, 0.14, 2.26, 0.16, false);
-  halo(g, "#ffcb6e", 3.0, 0, 2.9, 0, 0.65);
+  if (!isLowEndDevice) halo(g, "#ffcb6e", 3.0, 0, 2.9, 0, 0.65);
   pool(g, "#ffc060", 7.8, 7.8, 0, 0, 0.48);
   return g;
 }
@@ -979,9 +993,9 @@ export function nameBoard(brand = "BCOPZ") {
     alphaTest: 0.35,
     side: THREE.DoubleSide,
     roughness: 0.22,
-    metalness: isLowEndDevice ? 0.54 : 0.82,
+    metalness: isLowEndDevice ? 0.36 : 0.82,
     emissive: new THREE.Color("#6e4710"),
-    emissiveIntensity: 0.28,
+    emissiveIntensity: isLowEndDevice ? 0.38 : 0.28,
     envMapIntensity: 2.2
   });
   const wordBackMat = new THREE.MeshStandardMaterial({
@@ -989,13 +1003,13 @@ export function nameBoard(brand = "BCOPZ") {
     alphaTest: 0.35,
     side: THREE.DoubleSide,
     roughness: 0.34,
-    metalness: isLowEndDevice ? 0.42 : 0.68,
+    metalness: isLowEndDevice ? 0.28 : 0.68,
     emissive: new THREE.Color("#3a2206"),
-    emissiveIntensity: 0.22,
+    emissiveIntensity: isLowEndDevice ? 0.28 : 0.22,
     envMapIntensity: 1.45
   });
   const wordGeo = new THREE.PlaneGeometry(4.4, 1.3);
-  const layers = isLowEndDevice ? 7 : 10;
+  const layers = isLowEndDevice ? 4 : 8;
   const stepZ = layers > 1 ? 0.22 / (layers - 1) : 0;
   for (let i = 0; i < layers; i++) {
     const isFace = i === layers - 1 || i === 0;
@@ -1007,7 +1021,7 @@ export function nameBoard(brand = "BCOPZ") {
     const st = add(g, new THREE.OctahedronGeometry(0.16, 0), starMat, sx, 1.3, 0.08, false);
     st.scale.set(0.85, 1.35, 0.45);
     st.userData.phase = idx * 1.6;
-    halo(g, "#ffe28e", 1.15, sx, 1.3, 0.08, 0.48);
+    if (!isLowEndDevice) halo(g, "#ffe28e", 1.15, sx, 1.3, 0.08, 0.48);
     return st;
   });
 
@@ -1052,7 +1066,7 @@ export function nameBoard(brand = "BCOPZ") {
       if (i === 0 || i === postPts.length - 1) {
         add(g, box(0.22, 0.05, 0.2), goldMat, px, 0.99, pz, false);
         add(g, ball(0.085, 8), finialGlow, px, 1.21, pz, false);
-        halo(g, "#ffd470", 0.75, px, 1.21, pz, 0.36);
+        if (!isLowEndDevice) halo(g, "#ffd470", 0.75, px, 1.21, pz, 0.36);
       }
       // Soft snow mound anchoring post base into marble floor
       add(g, ball(0.16, 8), snow, px, 0.03, pz + 0.06, false).scale.set(1.3, 0.32, 1.15);
@@ -1189,17 +1203,18 @@ export function frozenLakes() {
     sub.position.set(lk.x, -0.14, lk.z);
 
     // Glazed frozen ice surface
-    const ice = add(sub, new THREE.CircleGeometry(1, 48), iceMat, 0, 0.04, 0, false);
+    const ice = add(sub, new THREE.CircleGeometry(1, isLowEndDevice ? 30 : 48), iceMat, 0, 0.04, 0, false);
     ice.rotation.x = -Math.PI / 2;
     ice.scale.set(lk.rx, lk.rz, 1);
 
     // Snowbank shore boulders + snow-topped evergreen pines circling the outer shore
     seed = Math.round(Math.abs(lk.x) * 19);
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2;
+    const shoreCount = isLowEndDevice ? 12 : 20;
+    for (let i = 0; i < shoreCount; i++) {
+      const a = (i / shoreCount) * Math.PI * 2;
       const sx = Math.cos(a) * (lk.rx + rnd(-0.2, 0.9));
       const sz = Math.sin(a) * (lk.rz + rnd(-0.2, 0.9));
-      add(sub, ball(rnd(0.9, 1.7), 10), snowBank, sx, 0.05, sz, false).scale.set(1.4, 0.35, 1.2);
+      add(sub, ball(rnd(0.9, 1.7), 8), snowBank, sx, 0.05, sz, false).scale.set(1.4, 0.35, 1.2);
       // Place pine trees along outer shore facing away from main plaza
       if (Math.cos(a) * lk.dockDir < 0.35 && i % 2 === 0) {
         const px = Math.cos(a) * (lk.rx + rnd(1.8, 3.6));
@@ -1221,7 +1236,7 @@ export function frozenLakes() {
     const lanX = dx - lk.dockDir * 1.7;
     add(sub, tube(0.06, 0.08, 1.15, 8), wood, lanX, 0.75, 0.72, false);
     add(sub, ball(0.12, 8), lanternGlow, lanX, 1.38, 0.72, false);
-    halo(sub, "#ffd678", 1.8, lanX, 1.38, 0.72, 0.52);
+    if (!isLowEndDevice) halo(sub, "#ffd678", 1.8, lanX, 1.38, 0.72, 0.52);
 
     g.add(sub);
   }
