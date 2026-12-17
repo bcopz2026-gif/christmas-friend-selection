@@ -136,51 +136,16 @@
       openRevealForSanta(santa);
     },
     onPropInteract: (propId) => {
-      if (propId === "citadel") {
+      if (propId === "citadel" || propId === "lake" || propId === "board" || propId.startsWith("land-reindeer") || propId.startsWith("land-pinwheel")) {
         window.FestiveAudio.playTreeSparkle();
-        showToast("🎄 The Grand Christmas Tree illuminates Friendship Plaza!");
-      } else if (propId === "workshop") {
+      } else if (propId === "workshop" || propId === "pavilion" || propId === "land-train" || propId.startsWith("land-nutcracker")) {
         window.FestiveAudio.playChurchBells();
-        showToast("🎅 Santa's Workshop is bustling with festive magic!");
-      } else if (propId === "lake") {
-        window.FestiveAudio.playTreeSparkle();
-        showToast("❄️ Starlight shimmers across the Frozen Crystal Lake!");
-      } else if (propId === "pavilion") {
-        window.FestiveAudio.playChurchBells();
-        showToast("🏛 Welcome to the BCOPZ Santa Town Pavilion!");
-      } else if (propId === "garden") {
+      } else if (propId === "garden" || propId.startsWith("land-penguin") || propId.startsWith("land-bauble") || propId.startsWith("land-bunny")) {
         window.FestiveAudio.playSnowmanPop();
-        showToast("🌸 Sky Garden blossoms shimmer in the twilight!");
       } else if (propId === "islands" || propId === "sky") {
         window.FestiveAudio.playShootingStar();
-        if (propId === "islands") showToast("✨ Wishes launch across the Magic Islands!");
-      } else if (propId === "board") {
-        window.FestiveAudio.playTreeSparkle();
-        showToast(`🎄 ${cfg.batchName || "BCOPZ"} wishes you a Merry Christmas!`);
-      } else if (propId === "land-train") {
-        window.FestiveAudio.playChurchBells();
-        showToast("🚂 Choo-choo! Santa's Plaza Express hit turbo speed!");
-      } else if (propId.startsWith("land-penguin")) {
-        window.FestiveAudio.playSnowmanPop();
-        showToast("🐧 *Squawk!* Penguin did a frosty belly-flop backflip!");
-      } else if (propId.startsWith("land-reindeer")) {
-        window.FestiveAudio.playTreeSparkle();
-        showToast("🦌 Rudolph leaped sky-high with golden hoof sparkles!");
       } else if (propId.startsWith("land-gift")) {
         window.FestiveAudio.playRevealChime();
-        showToast("🎁 Hey! That cheeky runaway gift box refuses to be opened!");
-      } else if (propId.startsWith("land-nutcracker")) {
-        window.FestiveAudio.playChurchBells();
-        showToast("💂 *Click-clack!* Toy Nutcracker wound up to turbo march!");
-      } else if (propId.startsWith("land-bauble")) {
-        window.FestiveAudio.playSnowmanPop();
-        showToast("🔮 Boing! Giant Christmas bauble bounced sky-high!");
-      } else if (propId.startsWith("land-bunny")) {
-        window.FestiveAudio.playSnowmanPop();
-        showToast("🐰 Hop! Snow-Bunny leaped through the frost!");
-      } else if (propId.startsWith("land-pinwheel")) {
-        window.FestiveAudio.playTreeSparkle();
-        showToast("🎡 Wheee! Holiday star pinwheel is spinning fast!");
       }
     }
   });
